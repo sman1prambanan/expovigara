@@ -27,7 +27,6 @@
         gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
         gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
         osc.connect(gain);
-        gain.connect(ctx.destination);
         osc.start(ctx.currentTime + delay);
         osc.stop(ctx.currentTime + delay + duration);
       } catch (e) {}

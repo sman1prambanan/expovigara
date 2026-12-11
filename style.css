@@ -379,6 +379,7 @@
       border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.18s ease;
+      text-decoration: none;
     }
 
     .btn-primary {

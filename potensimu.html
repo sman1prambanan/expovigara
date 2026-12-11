@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tes Penentuan Pilihan Jurusan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              purple: '#4c1d95',
+              purpleHover: '#3b0764',
+              purpleLight: '#ede9fe',
+              gold: '#f59e0b',
+              goldHover: '#d97706',
+              goldLight: '#fef3c7',
+              bg: '#f4f5f7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="potensimu.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Global Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center">
+    <div class="bg-white rounded-2xl p-6 card-shadow flex flex-col items-center gap-3 max-w-xs w-full mx-4">
+      <div class="w-10 h-10 border-4 border-brand-purple/20 border-t-brand-purple rounded-full animate-spin"></div>
+      <p id="loading-text" class="text-sm font-semibold text-slate-700 text-center">Menyinkronkan data...</p>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (pengganti confirm() bawaan browser) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 card-shadow animate-fade-in">
+      <div class="flex items-start gap-4">
+        <div class="w-11 h-11 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Hapus</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1">Apakah Anda yakin ingin menghapus data ini?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-3 mt-6">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">
+          Ya, Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-purple flex items-center justify-center text-white shadow-sm">
+              <i data-lucide="compass" class="w-6 h-6 text-brand-gold"></i>
+            </div>
+            <div>
+              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
+                PotensiMu
+              </h1>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode Switcher Buttons -->
+        <nav class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl self-start sm:self-auto w-full sm:w-auto">
+          <button id="nav-user-btn" onclick="switchMainView('user')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs">
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            <span>Dashboard</span>
+          </button>
+          <button id="nav-admin-btn" onclick="switchMainView('admin')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Kelola Data</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: HALAMAN TES PESERTA (USER)                        -->
+    <!-- ========================================================= -->
+    <section id="view-user" class="max-w-3xl mx-auto">
+
+      <!-- Step 1: Form Identitas Awal -->
+      <div id="user-step-intro" class="bg-white rounded-2xl p-6 sm:p-8 card-shadow border border-slate-100">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-purpleLight text-brand-purple text-xs font-bold mb-4">
+          <span>SMA Negeri 1 Prambanan Sleman</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+          PotensiMu - Temukan Jurusan yang Paling Sesuai Dengan Potensimu
+        </h2>
+        <p class="text-slate-600 text-sm sm:text-base mt-2 leading-relaxed">
+          Jawab setiap pertanyaan sesuai dengan minat, kebiasaan, dan ketertarikanmu.
+        </p>
+
+        <div class="grid grid-cols-3 gap-3 my-6 p-4 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
+          <div>
+            <p id="intro-stat-soal" class="text-xl sm:text-2xl font-extrabold text-brand-purple">6</p>
+            <p class="text-xs font-medium text-slate-500">Pertanyaan</p>
+          </div>
+          <div class="border-x border-slate-200">
+            <p id="intro-stat-jurusan" class="text-xl sm:text-2xl font-extrabold text-brand-purple">5</p>
+            <p class="text-xs font-medium text-slate-500">Pilihan Jurusan</p>
+          </div>
+          <div>
+            <p class="text-xl sm:text-2xl font-extrabold text-brand-gold">~3 Mnt</p>
+            <p class="text-xs font-medium text-slate-500">Estimasi Waktu</p>
+          </div>
+        </div>
+
+        <form id="participant-form" onsubmit="startQuiz(event)" class="space-y-4">
+          <div>
+            <label for="peserta-nama" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Nama Lengkap <span class="text-red-500">*</span>
+            </label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="peserta-nama" required placeholder="Masukan Nama"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="peserta-sekolah" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Jurusan Impianmu<span class="text-red-500"> *</span>
+            </label>
+            <div class="relative">
+              <i data-lucide="school" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="peserta-sekolah" required placeholder="Contoh: SMA Negeri 1 Yogyakarta"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="peserta-kontak" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Nomor WhatsApp<span class="text-slate-400 font-normal"> (Opsional)</span>
+            </label>
+            <div class="relative">
+              <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="peserta-kontak" placeholder="Masukan Nomor WhatsApp"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple transition" />
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+              <span>Mulai Tes Sekarang</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Step 2: Pengerjaan Soal -->
+      <div id="user-step-quiz" class="hidden space-y-5">
+        <!-- Progress Header Card -->
+        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between text-sm mb-2.5">
+            <span id="quiz-progress-label" class="font-bold text-brand-purple">Soal 1 dari 6</span>
+            <span id="quiz-progress-percent" class="font-semibold text-slate-500">17% Selesai</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-brand-purple to-brand-gold rounded-full transition-all duration-300" style="width: 17%"></div>
+          </div>
+          <!-- Quick Question Number Pills -->
+          <div id="quiz-number-pills" class="flex flex-wrap gap-1.5 mt-4"></div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="bg-white rounded-2xl p-6 sm:p-8 card-shadow border border-slate-100">
+          <div class="flex items-start gap-3 mb-6">
+            <span id="quiz-q-badge" class="w-9 h-9 rounded-xl bg-brand-purple text-white font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <h3 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              Memuat pertanyaan...
+            </h3>
+          </div>
+
+          <!-- 4 Options (A, B, C, D) -->
+          <div id="quiz-options-container" class="space-y-3"></div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex items-center justify-between gap-3 mt-8 pt-5 border-t border-slate-100">
+            <button id="quiz-prev-btn" onclick="prevQuestion()" class="px-5 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-2">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span>Sebelumnya</span>
+            </button>
+
+            <button id="quiz-next-btn" onclick="nextQuestion()" class="px-6 py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+              <span>Selanjutnya</span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+
+            <button id="quiz-submit-btn" onclick="finishQuiz()" class="hidden px-6 py-3 rounded-xl bg-brand-gold hover:bg-brand-goldHover text-slate-950 font-extrabold text-sm shadow-md transition flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Lihat Hasil Tes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Halaman Hasil Rekomendasi Jurusan -->
+      <div id="user-step-result" class="hidden space-y-6">
+        <!-- Main Recommendation Card -->
+        <div class="bg-white rounded-2xl overflow-hidden card-shadow border border-slate-100">
+          <div class="bg-gradient-to-r from-brand-purple to-indigo-900 p-6 sm:p-8 text-white relative">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-brand-gold text-xs font-bold mb-3">
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span>Jurusan yang Paling Cocok Untukmu</span>
+            </div>
+            <p id="result-participant-greeting" class="text-purple-200 text-sm mb-1">Halo, Peserta!</p>
+            <h2 id="result-top-major-name" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Informatika (IF)
+            </h2>
+            <div class="mt-4 inline-flex items-center gap-2 bg-brand-gold text-slate-950 px-3.5 py-1.5 rounded-xl font-extrabold text-sm">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+              <span id="result-top-major-match">Kecocokan: 85%</span>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-8 space-y-5">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Deskripsi Jurusan</h4>
+              <p id="result-top-major-desc" class="text-slate-700 text-sm sm:text-base leading-relaxed">
+                Deskripsi lengkap jurusan akan muncul di sini.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200/80">
+              <div class="flex items-center gap-2 text-amber-900 font-bold text-sm mb-1">
+                <i data-lucide="briefcase" class="w-4 h-4 text-brand-gold"></i>
+                <span>Prospek Karir Masa Depan</span>
+              </div>
+              <p id="result-top-major-career" class="text-amber-950/80 text-sm leading-relaxed">
+                Software Engineer, Data Scientist, AI Specialist.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Chart All Majors Compatibility -->
+        <div class="bg-white rounded-2xl p-6 sm:p-8 card-shadow border border-slate-100">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Grafik Persentase Kecocokan Jurusan</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Perbandingan skor minatmu di seluruh pilihan jurusan</p>
+            </div>
+            <span class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Semua Jurusan</span>
+          </div>
+
+          <div id="result-chart-container" class="space-y-4"></div>
+
+          <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div id="result-sync-note" class="flex items-center gap-2 text-xs text-slate-500">
+              <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+              <span>Hasil tes otomatis tersimpan ke database.</span>
+            </div>
+            <button onclick="resetQuizToStart()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>Ulangi Tes / Peserta Baru</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: PANEL ADMIN                                       -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="hidden">
+
+      <!-- Admin PIN Login Gate -->
+      <div id="admin-login-box" class="max-w-md mx-auto bg-white rounded-2xl p-6 sm:p-8 card-shadow border border-slate-100 mt-4">
+        <div class="w-12 h-12 rounded-2xl bg-brand-purpleLight text-brand-purple flex items-center justify-center mb-4">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-slate-900">Akses Panel Admin</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Masukkan password administrator untuk mengelola jurusan, bank soal, database peserta, dan integrasi Google Sheets.
+        </p>
+
+        <form onsubmit="handleAdminLogin(event)" class="mt-5 space-y-4">
+          <div>
+            <label for="admin-pin-input" class="block text-sm font-semibold text-slate-700 mb-1.5">Password Admin</label>
+            <input type="password" id="admin-pin-input" required autocomplete="current-password" placeholder="Masukkan password admin..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="unlock" class="w-4 h-4"></i>
+            <span>Masuk ke Panel Admin</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Admin Authenticated Dashboard -->
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <!-- Admin Header Bar -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Dashboard Administrator</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Kelola master data jurusan, bank soal pilihan ganda, dan rekap hasil tes peserta.</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button onclick="syncFromGoogleSheets(true)" class="px-3.5 py-2 rounded-xl bg-brand-purpleLight text-brand-purple hover:bg-purple-200/70 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Sinkronisasi</span>
+            </button>
+            <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Main Admin Tabs -->
+        <div class="flex overflow-x-auto gap-2 bg-white p-1.5 rounded-2xl card-shadow border border-slate-100">
+          <button onclick="switchAdminTab('jurusan')" id="tab-btn-jurusan" class="admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition bg-brand-purple text-white">
+            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            <span>1. Kelola Jurusan</span>
+          </button>
+          <button onclick="switchAdminTab('soal')" id="tab-btn-soal" class="admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+            <i data-lucide="file-question" class="w-4 h-4"></i>
+            <span>2. Bank Soal & Upload</span>
+          </button>
+          <button onclick="switchAdminTab('peserta')" id="tab-btn-peserta" class="admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>3. Database Peserta</span>
+          </button>
+          <button onclick="switchAdminTab('sheets')" id="tab-btn-sheets" class="admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+            <i data-lucide="sheet" class="w-4 h-4"></i>
+            <span>4. Koneksi Google Sheets</span>
+          </button>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: KELOLA JURUSAN                                   -->
+        <!-- ======================================================= -->
+        <div id="admin-tab-jurusan" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Form Tambah / Edit Jurusan -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-6 card-shadow border border-slate-100 self-start">
+            <div class="flex items-center justify-between mb-4">
+              <h3 id="jurusan-form-title" class="text-base font-extrabold text-slate-900">Tambah Jurusan Baru</h3>
+              <button id="jurusan-cancel-edit-btn" onclick="resetJurusanForm()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+                Batal Edit
+              </button>
+            </div>
+
+            <form onsubmit="saveJurusan(event)" class="space-y-4">
+              <input type="hidden" id="jurusan-edit-id" value="" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kode Jurusan *</label>
+                  <input type="text" id="jurusan-kode" required maxlength="10" placeholder="Misal: IF"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase font-semibold focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Nama Jurusan *</label>
+                  <input type="text" id="jurusan-nama" required placeholder="Misal: Informatika"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Jurusan *</label>
+                <textarea id="jurusan-deskripsi" rows="3" required placeholder="Jelaskan fokus pembelajaran dan keahlian jurusan ini..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Prospek Karir *</label>
+                <input type="text" id="jurusan-prospek" required placeholder="Misal: Software Engineer, Web Developer, Data Analyst"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+              </div>
+
+              <button type="submit" id="jurusan-submit-btn" class="w-full py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Simpan Jurusan</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Daftar Jurusan -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-6 card-shadow border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Daftar Jurusan Tersedia</h3>
+                <p class="text-xs text-slate-500">Total <span id="admin-jurusan-count" class="font-bold text-brand-purple">5</span> jurusan aktif</p>
+              </div>
+            </div>
+
+            <div id="admin-jurusan-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: BANK SOAL & UPLOAD                               -->
+        <!-- ======================================================= -->
+        <div id="admin-tab-soal" class="hidden space-y-6">
+          <!-- Top Action Bar -->
+          <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Manajemen Bank Soal Pilihan Ganda</h3>
+              <p class="text-xs text-slate-500">Setiap pilihan jawaban (A, B, C, D) dapat diarahkan untuk menambah poin ke jurusan tertentu.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="downloadCsvTemplate()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4 text-brand-purple"></i>
+                <span>Download Template CSV</span>
+              </button>
+              <button onclick="toggleBulkUploadModal(true)" class="px-4 py-2.5 rounded-xl bg-brand-gold hover:bg-brand-goldHover text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>Upload Massal (CSV / Teks)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bulk Upload Area (Collapsible Card) -->
+          <div id="bulk-upload-panel" class="hidden bg-white rounded-2xl p-6 card-shadow border-2 border-brand-gold">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h4 class="text-base font-extrabold text-slate-900">Upload Massal Soal (CSV / Tempel Teks)</h4>
+                  <p class="text-xs text-slate-500">Unggah file .csv atau tempel baris data dari Excel / Google Sheets.</p>
+                </div>
+              </div>
+              <button onclick="toggleBulkUploadModal(false)" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 mb-4 space-y-1">
+              <p class="font-bold text-slate-800">Format Kolom CSV (pemisah koma <code>,</code> atau titik koma <code>;</code>):</p>
+              <code class="block bg-white p-2 rounded border border-slate-200 overflow-x-auto text-[11px] text-brand-purple">
+                Pertanyaan,OpsiA,JurusanA,PoinA,OpsiB,JurusanB,PoinB,OpsiC,JurusanC,PoinC,OpsiD,JurusanD,PoinD
+              </code>
+              <p class="text-[11px] text-slate-500">* Gunakan Kode Jurusan yang terdaftar (misal: TK, IF, SI, IK, DKV). Jika poin dikosongkan, otomatis bernilai 10.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Pilih File CSV dari Perangkat</label>
+                <input type="file" id="csv-file-input" accept=".csv,.txt" onchange="handleCsvFileUpload(event)"
+                  class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-purpleLight file:text-brand-purple hover:file:bg-purple-200 cursor-pointer border border-slate-300 rounded-xl p-1.5" />
+              </div>
+              <div class="flex items-end">
+                <button onclick="fillSampleBulkText()" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  Isi Contoh Data CSV ke Kotak Teks
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Atau Tempel / Edit Teks CSV di Sini</label>
+              <textarea id="bulk-csv-textarea" rows="5" placeholder="Pertanyaan,OpsiA,IF,10,OpsiB,TK,10,OpsiC,DKV,10,OpsiD,IK,10"
+                class="w-full p-3.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-purple"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 mt-4">
+              <button onclick="toggleBulkUploadModal(false)" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                Tutup
+              </button>
+              <button onclick="processBulkCsvImport()" class="px-5 py-2.5 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span>Proses & Simpan Semua Soal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Tambah Soal Satuan -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 card-shadow border border-slate-100 self-start">
+              <h3 class="text-base font-extrabold text-slate-900 mb-4">Tambah Soal Pilihan Ganda</h3>
+              <form onsubmit="addSingleQuestion(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Teks Pertanyaan *</label>
+                  <textarea id="soal-pertanyaan" rows="2" required placeholder="Tuliskan pertanyaan untuk peserta..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple"></textarea>
+                </div>
+
+                <!-- Pilihan A, B, C, D -->
+                <div id="soal-options-inputs" class="space-y-3"></div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  <span>Tambahkan ke Bank Soal</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Daftar Soal Tersimpan -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 card-shadow border border-slate-100">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Daftar Bank Soal</h3>
+                  <p class="text-xs text-slate-500">Total <span id="admin-soal-count" class="font-bold text-brand-purple">6</span> soal aktif</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="search-soal-input" oninput="renderAdminSoalList()" placeholder="Cari pertanyaan..."
+                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+                </div>
+              </div>
+
+              <div id="admin-soal-list" class="space-y-4 max-h-[750px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: DATABASE PESERTA                                 -->
+        <!-- ======================================================= -->
+        <div id="admin-tab-peserta" class="hidden bg-white rounded-2xl p-6 card-shadow border border-slate-100 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Database Peserta yang Telah Mengerjakan</h3>
+              <p class="text-xs text-slate-500">Rekap otomatis hasil tes dan rekomendasi jurusan setiap peserta.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="syncFromGoogleSheets(true)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-brand-purple"></i>
+                <span>Refresh Data</span>
+              </button>
+              <button onclick="exportParticipantsCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                <span>Export ke CSV / Excel</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter & Search -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2 relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="search-peserta-input" oninput="renderAdminPesertaTable()" placeholder="Cari berdasarkan nama peserta atau asal sekolah..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+            </div>
+            <div>
+              <select id="filter-peserta-jurusan" onchange="renderAdminPesertaTable()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple bg-white">
+                <option value="">Semua Jurusan Hasil</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-3 px-4">No</th>
+                  <th class="py-3 px-4">Waktu Pengerjaan</th>
+                  <th class="py-3 px-4">Nama Peserta</th>
+                  <th class="py-3 px-4">Asal Sekolah</th>
+                  <th class="py-3 px-4">Kontak</th>
+                  <th class="py-3 px-4">Hasil Jurusan Cocok</th>
+                  <th class="py-3 px-4">Rincian Skor</th>
+                  <th class="py-3 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-peserta-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 4: KONEKSI GOOGLE SHEETS                            -->
+        <!-- ======================================================= -->
+        <div id="admin-tab-sheets" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Form URL & Guide -->
+          <div class="lg:col-span-6 space-y-6">
+            <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100">
+              <h3 class="text-base font-extrabold text-slate-900 mb-1">Integrasi Database Google Sheets</h3>
+              <p class="text-xs text-slate-500 mb-4">
+                Hubungkan aplikasi ini dengan Google Sheets Anda menggunakan Google Apps Script Web App agar seluruh data Jurusan, Soal, dan Peserta tersimpan secara online.
+              </p>
+
+              <form onsubmit="saveSheetsUrl(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">URL Web App Google Apps Script</label>
+                  <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+                  <p class="text-[11px] text-slate-400 mt-1">Kosongkan dan simpan jika ingin kembali menggunakan Mode Lokal (Demo).</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-purple hover:bg-brand-purpleHover text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Simpan & Sinkronkan</span>
+                  </button>
+                  <button type="button" onclick="pushLocalToSheets()" class="px-4 py-2.5 rounded-xl bg-brand-gold hover:bg-brand-goldHover text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Kirim Data Lokal ke Sheets</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100">
+              <h4 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4 text-brand-purple"></i>
+                <span>Panduan Langkah demi Langkah</span>
+              </h4>
+              <ol class="list-decimal list-inside space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <li>Buka <a href="https://sheets.new" target="_blank" class="text-brand-purple font-semibold underline">Google Sheets Baru</a> dan beri nama file (misal: <em>Database Tes Jurusan</em>).</li>
+                <li>Klik menu <strong>Ekstensi (Extensions) &rarr; Apps Script</strong>.</li>
+                <li>Hapus seluruh kode bawaan di editor, lalu tempel <strong>Kode Apps Script (Code.gs)</strong> di samping.</li>
+                <li>Di Apps Script buka <strong>Project Settings &rarr; Script Properties</strong>, tambahkan properti <code>ADMIN_PASSWORD</code> dengan password unik minimal 8 karakter. Jangan taruh password di sel Sheet atau kode.</li>
+                <li>Klik ikon <strong>Simpan (Save)</strong>, lalu klik tombol <strong>Terapkan (Deploy) &rarr; Deployment baru (New deployment)</strong>.</li>
+                <li>Pilih jenis <strong>Aplikasi web (Web app)</strong>. Pada bagian <em>Yang memiliki akses (Who has access)</em>, pilih <strong>Siapa saja (Anyone)</strong>.</li>
+                <li>Klik <strong>Terapkan (Deploy)</strong>, berikan izin akses (Authorize), lalu salin <strong>URL Aplikasi Web</strong> yang muncul.</li>
+                <li>Tempel URL tersebut ke kolom di atas dan klik <strong>Simpan URL Google Sheets</strong>. Setelah masuk admin, gunakan <strong>Kirim Data Lokal ke Sheets</strong> untuk mengisi database awal. Script membuat tab <code>Jurusan</code>, <code>Soal</code>, dan <code>Peserta</code>.</li>
+                <li>Jika memperbarui Apps Script yang sudah terpasang, buat versi deployment baru. Batasi akses editor Google Sheet hanya untuk akun tepercaya.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Right: Ready-to-copy Code.gs -->
+          <div class="lg:col-span-6 bg-white rounded-2xl p-6 card-shadow border border-slate-100 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Kode Google Apps Script (Code.gs)</h4>
+                <p class="text-xs text-slate-500">Mendukung GET & POST text/plain tanpa kendala CORS</p>
+              </div>
+              <button onclick="copyAppsScriptCode()" class="px-3.5 py-2 rounded-xl bg-brand-purpleLight text-brand-purple hover:bg-purple-200 text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Salin Kode Script</span>
+              </button>
+            </div>
+
+            <pre id="apps-script-code" class="flex-1 bg-slate-900 text-slate-100 p-4 rounded-xl text-[11px] font-mono overflow-x-auto max-h-[540px] leading-relaxed select-all">// ============================================================
+// GOOGLE APPS SCRIPT - DATABASE TES PENENTUAN PILIHAN JURUSAN
+// ============================================================
+
+const ADMIN_SESSION_TTL_SECONDS = 1800;
+
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  // 1. Tab Jurusan
+  let sheetJurusan = ss.getSheetByName('Jurusan');
+  if (!sheetJurusan) {
+    sheetJurusan = ss.insertSheet('Jurusan');
+    sheetJurusan.appendRow(['id', 'kode', 'nama', 'deskripsi', 'prospek']);
+  }
+  
+  // 2. Tab Soal
+  let sheetSoal = ss.getSheetByName('Soal');
+  if (!sheetSoal) {
+    sheetSoal = ss.insertSheet('Soal');
+    sheetSoal.appendRow([
+      'id', 'pertanyaan',
+      'opsiA', 'jurusanA', 'poinA',
+      'opsiB', 'jurusanB', 'poinB',
+      'opsiC', 'jurusanC', 'poinC',
+      'opsiD', 'jurusanD', 'poinD'
+    ]);
+  }
+  
+  // 3. Tab Peserta
+  let sheetPeserta = ss.getSheetByName('Peserta');
+  if (!sheetPeserta) {
+    sheetPeserta = ss.insertSheet('Peserta');
+    sheetPeserta.appendRow(['id', 'waktu', 'nama', 'sekolah', 'kontak', 'jurusanCocok', 'rincianSkor']);
+  }
+  
+  return ss;
+}
+
+function doGet(e) {
+  try {
+    const ss = setupSheets();
+    const jurusan = sheetToObjects(ss.getSheetByName('Jurusan'));
+    const soalRaw = sheetToObjects(ss.getSheetByName('Soal'));
+    
+    const soal = soalRaw.map(row => ({
+      id: row.id,
+      pertanyaan: row.pertanyaan,
+      opsi: [
+        { label: 'A', teks: row.opsiA, jurusanKode: row.jurusanA, poin: Number(row.poinA) || 10 },
+        { label: 'B', teks: row.opsiB, jurusanKode: row.jurusanB, poin: Number(row.poinB) || 10 },
+        { label: 'C', teks: row.opsiC, jurusanKode: row.jurusanC, poin: Number(row.poinC) || 10 },
+        { label: 'D', teks: row.opsiD, jurusanKode: row.jurusanD, poin: Number(row.poinD) || 10 }
+      ]
+    }));
+    
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success', jurusan, soal }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    console.error(err);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: 'Gagal membaca data publik.' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action;
+
+    if (action === 'adminLogin') {
+      const configuredPassword = (PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD') || '').trim();
+      const suppliedPassword = typeof payload.password === 'string' ? payload.password.trim() : '';
+      if (!configuredPassword || configuredPassword.length < 8) {
+        return jsonResponse_({ status: 'error', message: 'Password admin belum dikonfigurasi dengan aman.' });
+      }
+      if (suppliedPassword !== configuredPassword) {
+        return jsonResponse_({ status: 'error', message: 'Password admin salah.' });
+      }
+
+      const token = Utilities.getUuid() + Utilities.getUuid();
+      CacheService.getScriptCache().put('admin_session_' + token, '1', ADMIN_SESSION_TTL_SECONDS);
+      return jsonResponse_({ status: 'success', token });
+    }
+
+    if (action === 'addPeserta') {
+      const p = payload.data;
+      if (!p || !p.id || !p.nama || !p.sekolah) {
+        return jsonResponse_({ status: 'error', message: 'Data peserta tidak lengkap.' });
+      }
+      setupSheets().getSheetByName('Peserta').appendRow([
+        participantText_(p.id, 80),
+        participantText_(p.waktu, 100),
+        participantText_(p.nama, 120),
+        participantText_(p.sekolah, 180),
+        participantText_(p.kontak, 120),
+        participantText_(p.jurusanCocok, 200),
+        participantText_(p.rincianSkor, 5000)
+      ]);
+      return jsonResponse_({ status: 'success' });
+    }
+
+    if (!isAdminSessionValid_(payload.adminToken)) {
+      return jsonResponse_({ status: 'error', message: 'Sesi admin tidak valid atau sudah berakhir. Silakan masuk kembali.' });
+    }
+
+    const ss = setupSheets();
+    if (action === 'adminData') {
+      return jsonResponse_({
+        status: 'success',
+        peserta: sheetToObjects(ss.getSheetByName('Peserta'))
+      });
+    }
+    if (action === 'adminLogout') {
+      CacheService.getScriptCache().remove('admin_session_' + payload.adminToken);
+      return jsonResponse_({ status: 'success' });
+    }
+    
+    if (action === 'syncAll') {
+      replaceSheetData(ss.getSheetByName('Jurusan'), ['id', 'kode', 'nama', 'deskripsi', 'prospek'], payload.jurusan || []);
+      const soalRows = (payload.soal || []).map(s => ({
+        id: s.id,
+        pertanyaan: s.pertanyaan,
+        opsiA: s.opsi[0]?.teks || '', jurusanA: s.opsi[0]?.jurusanKode || '', poinA: s.opsi[0]?.poin || 10,
+        opsiB: s.opsi[1]?.teks || '', jurusanB: s.opsi[1]?.jurusanKode || '', poinB: s.opsi[1]?.poin || 10,
+        opsiC: s.opsi[2]?.teks || '', jurusanC: s.opsi[2]?.jurusanKode || '', poinC: s.opsi[2]?.poin || 10,
+        opsiD: s.opsi[3]?.teks || '', jurusanD: s.opsi[3]?.jurusanKode || '', poinD: s.opsi[3]?.poin || 10
+      }));
+      replaceSheetData(ss.getSheetByName('Soal'), [
+        'id', 'pertanyaan',
+        'opsiA', 'jurusanA', 'poinA',
+        'opsiB', 'jurusanB', 'poinB',
+        'opsiC', 'jurusanC', 'poinC',
+        'opsiD', 'jurusanD', 'poinD'
+      ], soalRows);
+      if (payload.peserta) {
+        replaceSheetData(ss.getSheetByName('Peserta'), ['id', 'waktu', 'nama', 'sekolah', 'kontak', 'jurusanCocok', 'rincianSkor'], payload.peserta);
+      }
+    } 
+    else if (action === 'saveJurusan') {
+      replaceSheetData(ss.getSheetByName('Jurusan'), ['id', 'kode', 'nama', 'deskripsi', 'prospek'], payload.data || []);
+    } 
+    else if (action === 'saveSoal') {
+      const soalRows = (payload.data || []).map(s => ({
+        id: s.id,
+        pertanyaan: s.pertanyaan,
+        opsiA: s.opsi[0]?.teks || '', jurusanA: s.opsi[0]?.jurusanKode || '', poinA: s.opsi[0]?.poin || 10,
+        opsiB: s.opsi[1]?.teks || '', jurusanB: s.opsi[1]?.jurusanKode || '', poinB: s.opsi[1]?.poin || 10,
+        opsiC: s.opsi[2]?.teks || '', jurusanC: s.opsi[2]?.jurusanKode || '', poinC: s.opsi[2]?.poin || 10,
+        opsiD: s.opsi[3]?.teks || '', jurusanD: s.opsi[3]?.jurusanKode || '', poinD: s.opsi[3]?.poin || 10
+      }));
+      replaceSheetData(ss.getSheetByName('Soal'), [
+        'id', 'pertanyaan',
+        'opsiA', 'jurusanA', 'poinA',
+        'opsiB', 'jurusanB', 'poinB',
+        'opsiC', 'jurusanC', 'poinC',
+        'opsiD', 'jurusanD', 'poinD'
+      ], soalRows);
+    } 
+    else if (action === 'savePesertaAll') {
+      replaceSheetData(ss.getSheetByName('Peserta'), ['id', 'waktu', 'nama', 'sekolah', 'kontak', 'jurusanCocok', 'rincianSkor'], payload.data || []);
+    } else {
+      return jsonResponse_({ status: 'error', message: 'Aksi tidak dikenali.' });
+    }
+    
+    return jsonResponse_({ status: 'success' });
+  } catch (err) {
+    console.error(err);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: 'Permintaan gagal diproses.' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function isAdminSessionValid_(token) {
+  return typeof token === 'string' &&
+    CacheService.getScriptCache().get('admin_session_' + token) === '1';
+}
+
+function participantText_(value, maxLength) {
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    throw new Error('Data peserta tidak valid.');
+  }
+  const text = String(value).trim();
+  if (text.length > maxLength) {
+    throw new Error('Data peserta terlalu panjang.');
+  }
+  return /^[=+\-@]/.test(text) ? "'" + text : text;
+}
+
+function jsonResponse_(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function sheetToObjects(sheet) {
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return [];
+  const headers = data[0];
+  return data.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function replaceSheetData(sheet, headers, rows) {
+  sheet.clearContents();
+  sheet.appendRow(headers);
+  if (rows.length > 0) {
+    const values = rows.map(r => headers.map(h => r[h] !== undefined ? r[h] : ''));
+    sheet.getRange(2, 1, values.length, headers.length).setValues(values);
+  }
+}</pre>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200/70 py-4 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>&copy; 2026 Sistem Tes Penentuan Pilihan Jurusan. Seluruh hak cipta dilindungi.</p>
+      <p>Mendukung Integrasi Database Google Sheets & Mode Lokal Otomatis</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    // =========================================================
+    // 1. DEFAULT INITIAL DATA (5 JURUSAN & 6 SOAL AWAL)
+    // =========================================================
+    const DEFAULT_JURUSAN = [
+      {
+        id: 'jur-1',
+        kode: 'TK',
+        nama: 'Teknik Komputer',
+        deskripsi: 'Mempelajari perancangan perangkat keras (hardware), sistem tertanam (embedded systems), arsitektur komputer, jaringan komputer, serta integrasi perangkat lunak dan keras berbasis IoT.',
+        prospek: 'Hardware Engineer, Network Architect, IoT Specialist, Embedded Systems Developer'
+      },
+      {
+        id: 'jur-2',
+        kode: 'IF',
+        nama: 'Informatika',
+        deskripsi: 'Berfokus pada ilmu komputasi, algoritma, pengembangan perangkat lunak (software engineering), kecerdasan buatan (AI), keamanan siber, dan rekayasa aplikasi modern.',
+        prospek: 'Software Engineer, Full-Stack Developer, AI / Machine Learning Engineer, Cyber Security Analyst'
+      },
+      {
+        id: 'jur-3',
+        kode: 'SI',
+        nama: 'Sistem Informasi',
+        deskripsi: 'Menjembatani dunia teknologi informasi dengan kebutuhan manajemen bisnis. Mempelajari analisis sistem perusahaan, basis data, tata kelola TI, dan transformasi digital.',
+        prospek: 'System Analyst, IT Project Manager, Business Intelligence Analyst, ERP Consultant'
+      },
+      {
+        id: 'jur-4',
+        kode: 'IK',
+        nama: 'Ilmu Komunikasi',
+        deskripsi: 'Mempelajari strategi penyampaian pesan efektif melalui media massa, hubungan masyarakat (public relations), jurnalistik digital, penyiaran, dan manajemen kampanye komunikasi.',
+        prospek: 'Public Relations Specialist, Digital Content Strategist, Corporate Communication, Media Planner'
+      },
+      {
+        id: 'jur-5',
+        kode: 'DKV',
+        nama: 'Desain Komunikasi Visual',
+        deskripsi: 'Menggabungkan seni visual, tipografi, ilustrasi, branding, dan media interaktif untuk menyampaikan pesan kreatif secara estetis dan komunikatif di berbagai platform digital.',
+        prospek: 'UI/UX Designer, Graphic Designer, Art Director, Brand Identity Designer, Illustrator'
+      }
+    ];
+
+    const DEFAULT_SOAL = [
+      {
+        id: 'soal-1',
+        pertanyaan: 'Saat mengerjakan proyek kelompok atau tugas sekolah, peran apa yang paling membuatmu bersemangat?',
+        opsi: [
+          { label: 'A', teks: 'Menulis kode program, logika aplikasi, atau mengotomatisasi proses', jurusanKode: 'IF', poin: 10 },
+          { label: 'B', teks: 'Merancang tampilan poster, slide presentasi, atau estetika visual', jurusanKode: 'DKV', poin: 10 },
+          { label: 'C', teks: 'Menyusun alur kerja tim, mengelola jadwal, dan menganalisis kebutuhan', jurusanKode: 'SI', poin: 10 },
+          { label: 'D', teks: 'Melakukan presentasi di depan kelas dan meyakinkan audiens', jurusanKode: 'IK', poin: 10 }
+        ]
+      },
+      {
+        id: 'soal-2',
+        pertanyaan: 'Jika kamu diberi sebuah perangkat elektronik atau komputer baru, hal pertama yang ingin kamu lakukan adalah...',
+        opsi: [
+          { label: 'A', teks: 'Membongkar spesifikasi komponen kerasnya dan mengatur jaringan koneksi', jurusanKode: 'TK', poin: 10 },
+          { label: 'B', teks: 'Menginstal tools coding dan mencoba membuat skrip atau aplikasi kecil', jurusanKode: 'IF', poin: 10 },
+          { label: 'C', teks: 'Mencoba aplikasi desain grafis, editing foto, atau ilustrasi digital', jurusanKode: 'DKV', poin: 10 },
+          { label: 'D', teks: 'Memanfaatkan fitur media sosial dan membuat konten video kreatif', jurusanKode: 'IK', poin: 10 }
+        ]
+      },
+      {
+        id: 'soal-3',
+        pertanyaan: 'Topik bacaan atau video mana yang paling sering menarik perhatianmu di waktu luang?',
+        opsi: [
+          { label: 'A', teks: 'Perakitan PC, mikrokontroler Arduino/IoT, dan infrastruktur jaringan', jurusanKode: 'TK', poin: 10 },
+          { label: 'B', teks: 'Strategi bisnis startup digital, manajemen produk, dan analisis data', jurusanKode: 'SI', poin: 10 },
+          { label: 'C', teks: 'Tren branding, teori warna, tipografi, dan karya seni digital', jurusanKode: 'DKV', poin: 10 },
+          { label: 'D', teks: 'Public speaking, psikologi audiens, jurnalistik, dan kampanye media', jurusanKode: 'IK', poin: 10 }
+        ]
+      },
+      {
+        id: 'soal-4',
+        pertanyaan: 'Ketika sebuah perusahaan mengalami penurunan penjualan, solusi apa yang terpikirkan olehmu?',
+        opsi: [
+          { label: 'A', teks: 'Menganalisis alur operasional dan memperbaiki sistem informasi manajemennya', jurusanKode: 'SI', poin: 10 },
+          { label: 'B', teks: 'Membangun aplikasi mobile atau website e-commerce dengan fitur cerdas', jurusanKode: 'IF', poin: 10 },
+          { label: 'C', teks: 'Merancang ulang kemasan produk dan identitas visual agar lebih menarik', jurusanKode: 'DKV', poin: 10 },
+          { label: 'D', teks: 'Membuat kampanye komunikasi publik dan strategi promosi di media', jurusanKode: 'IK', poin: 10 }
+        ]
+      },
+      {
+        id: 'soal-5',
+        pertanyaan: 'Mata pelajaran atau aktivitas praktikum mana yang paling kamu nikmati?',
+        opsi: [
+          { label: 'A', teks: 'Fisika kelistrikan, perakitan perangkat keras, dan konfigurasi server', jurusanKode: 'TK', poin: 10 },
+          { label: 'B', teks: 'Matematika logika, pemrograman algoritma, dan pemecahan teka-teki kode', jurusanKode: 'IF', poin: 10 },
+          { label: 'C', teks: 'Ekonomi, perencanaan proyek, dan pengelolaan basis data terstruktur', jurusanKode: 'SI', poin: 10 },
+          { label: 'D', teks: 'Seni rupa, fotografi, menggambar sketsa, dan desain tata letak', jurusanKode: 'DKV', poin: 10 }
+        ]
+      },
+      {
+        id: 'soal-6',
+        pertanyaan: 'Lingkungan kerja impian seperti apa yang paling sesuai dengan kepribadianmu?',
+        opsi: [
+          { label: 'A', teks: 'Laboratorium perangkat keras, pusat data (data center), atau tim infrastruktur', jurusanKode: 'TK', poin: 10 },
+          { label: 'B', teks: 'Perusahaan teknologi sebagai pengembang perangkat lunak dan sistem AI', jurusanKode: 'IF', poin: 10 },
+          { label: 'C', teks: 'Konsultan bisnis digital yang menghubungkan tim teknis dan manajemen', jurusanKode: 'SI', poin: 10 },
+          { label: 'D', teks: 'Agensi kreatif, stasiun media, atau divisi hubungan masyarakat (PR)', jurusanKode: 'IK', poin: 10 }
+        ]
+      }
+    ];
+
+    // =========================================================
+    // 2. APPLICATION STATE & STORAGE KEYS
+    // =========================================================
+    const STORAGE_KEYS = {
+      JURUSAN: 'tpj_jurusan_v1',
+      SOAL: 'tpj_soal_v1',
+      PESERTA: 'tpj_peserta_v1',
+      SHEETS_URL: 'tpj_sheets_url_v1'
+    };
+    const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbynhCadG5R8ukf8phqjpn29UIm7rTokmqFmYn0kMNr2kNsu3geq46sya-5xjorvt06BeA/exec';
+
+    let state = {
+      jurusan: [],
+      soal: [],
+      peserta: [],
+      sheetsUrl: '',
+      isAdminAuthenticated: false,
+      adminToken: '',
+      // Quiz runtime state
+      currentParticipant: null,
+      currentQuestionIndex: 0,
+      userAnswers: {} // { questionIndex: optionIndex }
+    };
+
+    // =========================================================
+    // 3. INITIALIZATION
+    // =========================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      updateDbStatusBadge();
+      renderIntroStats();
+      renderAdminJurusanList();
+      renderSoalOptionInputs();
+      renderAdminSoalList();
+      renderAdminPesertaTable();
+      populateJurusanFilterDropdown();
+
+      const savedUrlInput = document.getElementById('sheets-url-input');
+      if (savedUrlInput) savedUrlInput.value = state.sheetsUrl;
+
+      // Jika URL Sheets tersedia, tarik data terbaru secara diam-diam saat awal buka
+      if (state.sheetsUrl) {
+        syncFromGoogleSheets(false);
+      }
+
+      lucide.createIcons();
+    });
+
+    function loadLocalState() {
+      try {
+        const rawJurusan = localStorage.getItem(STORAGE_KEYS.JURUSAN);
+        const rawSoal = localStorage.getItem(STORAGE_KEYS.SOAL);
+        const rawUrl = localStorage.getItem(STORAGE_KEYS.SHEETS_URL);
+
+        state.jurusan = rawJurusan ? JSON.parse(rawJurusan) : JSON.parse(JSON.stringify(DEFAULT_JURUSAN));
+        state.soal = rawSoal ? JSON.parse(rawSoal) : JSON.parse(JSON.stringify(DEFAULT_SOAL));
+        state.sheetsUrl = rawUrl || DEFAULT_SHEETS_URL;
+        if (state.sheetsUrl) {
+          state.peserta = [];
+          localStorage.removeItem(STORAGE_KEYS.PESERTA);
+        } else {
+          const rawPeserta = localStorage.getItem(STORAGE_KEYS.PESERTA);
+          state.peserta = rawPeserta ? JSON.parse(rawPeserta) : [];
+        }
+
+        if (!rawJurusan) saveLocalState();
+      } catch (e) {
+        console.error('Gagal memuat LocalStorage:', e);
+        state.jurusan = JSON.parse(JSON.stringify(DEFAULT_JURUSAN));
+        state.soal = JSON.parse(JSON.stringify(DEFAULT_SOAL));
+        state.peserta = [];
+      }
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEYS.JURUSAN, JSON.stringify(state.jurusan));
+      localStorage.setItem(STORAGE_KEYS.SOAL, JSON.stringify(state.soal));
+      if (state.sheetsUrl) {
+        localStorage.removeItem(STORAGE_KEYS.PESERTA);
+      } else {
+        localStorage.setItem(STORAGE_KEYS.PESERTA, JSON.stringify(state.peserta));
+      }
+      localStorage.setItem(STORAGE_KEYS.SHEETS_URL, state.sheetsUrl);
+    }
+
+    function updateDbStatusBadge() {
+      const badge = document.getElementById('db-status-badge');
+      if (!badge) return;
+      if (state.sheetsUrl && state.sheetsUrl.trim().startsWith('http')) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Online`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Mode Lokal (Demo)`;
+      }
+    }
+
+    // =========================================================
+    // 4. UI HELPERS (TOAST, LOADING, CUSTOM CONFIRM)
+    // =========================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-slate-900 text-white border-l-4 border-emerald-400',
+        error: 'bg-red-950 text-white border-l-4 border-red-400',
+        info: 'bg-brand-purple text-white border-l-4 border-brand-gold'
+      };
+      const iconNames = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconNames[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+        <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function setLoading(isLoading, text = 'Menyinkronkan data...') {
+      const overlay = document.getElementById('loading-overlay');
+      const label = document.getElementById('loading-text');
+      if (label) label.textContent = text;
+      if (isLoading) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      } else {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
+
+    function customConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================
+    // 5. MAIN VIEW NAVIGATION
+    // =========================================================
+    function switchMainView(viewName) {
+      const userView = document.getElementById('view-user');
+      const adminView = document.getElementById('view-admin');
+      const navUserBtn = document.getElementById('nav-user-btn');
+      const navAdminBtn = document.getElementById('nav-admin-btn');
+
+      if (viewName === 'user') {
+        userView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
+        navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        renderIntroStats();
+      } else {
+        userView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
+        navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+
+        if (state.isAdminAuthenticated) {
+          document.getElementById('admin-login-box').classList.add('hidden');
+          document.getElementById('admin-dashboard').classList.remove('hidden');
+        } else {
+          document.getElementById('admin-login-box').classList.remove('hidden');
+          document.getElementById('admin-dashboard').classList.add('hidden');
+        }
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // 6. HALAMAN TES PESERTA (USER FLOW)
+    // =========================================================
+    function renderIntroStats() {
+      document.getElementById('intro-stat-soal').textContent = state.soal.length;
+      document.getElementById('intro-stat-jurusan').textContent = state.jurusan.length;
+    }
+
+    function startQuiz(event) {
+      event.preventDefault();
+      if (state.soal.length === 0) {
+        showToast('Belum ada soal yang tersedia. Silakan tambahkan soal di Panel Admin.', 'error');
+        return;
+      }
+      if (state.jurusan.length === 0) {
+        showToast('Belum ada jurusan yang tersedia. Silakan tambahkan jurusan di Panel Admin.', 'error');
+        return;
+      }
+
+      const nama = document.getElementById('peserta-nama').value.trim();
+      const sekolah = document.getElementById('peserta-sekolah').value.trim();
+      const kontak = document.getElementById('peserta-kontak').value.trim() || '-';
+
+      if (!nama || !sekolah) {
+        showToast('Nama lengkap dan asal sekolah wajib diisi.', 'error');
+        return;
+      }
+
+      state.currentParticipant = { nama, sekolah, kontak };
+      state.currentQuestionIndex = 0;
+      state.userAnswers = {};
+
+      document.getElementById('user-step-intro').classList.add('hidden');
+      document.getElementById('user-step-result').classList.add('hidden');
+      document.getElementById('user-step-quiz').classList.remove('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const total = state.soal.length;
+      const idx = state.currentQuestionIndex;
+      const question = state.soal[idx];
+      const percent = Math.round(((idx + 1) / total) * 100);
+
+      document.getElementById('quiz-progress-label').textContent = `Soal ${idx + 1} dari ${total}`;
+      document.getElementById('quiz-progress-percent').textContent = `${percent}% Selesai`;
+      document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+      document.getElementById('quiz-q-badge').textContent = idx + 1;
+      document.getElementById('quiz-question-text').textContent = question.pertanyaan;
+
+      // Render Question Number Pills
+      const pillsContainer = document.getElementById('quiz-number-pills');
+      pillsContainer.innerHTML = state.soal.map((_, i) => {
+        const isAnswered = state.userAnswers[i] !== undefined;
+        const isCurrent = i === idx;
+        let cls = 'w-7 h-7 rounded-lg text-xs font-bold transition ';
+        if (isCurrent) {
+          cls += 'bg-brand-purple text-white ring-2 ring-brand-gold';
+        } else if (isAnswered) {
+          cls += 'bg-purple-100 text-brand-purple';
+        } else {
+          cls += 'bg-slate-100 text-slate-500 hover:bg-slate-200';
+        }
+        return `<button type="button" onclick="jumpToQuestion(${i})" class="${cls}">${i + 1}</button>`;
+      }).join('');
+
+      // Render 4 Options
+      const optionsContainer = document.getElementById('quiz-options-container');
+      const selectedOptIdx = state.userAnswers[idx];
+
+      optionsContainer.innerHTML = question.opsi.map((opt, optIdx) => {
+        const isSelected = selectedOptIdx === optIdx;
+        const cardClass = isSelected
+          ? 'border-brand-purple bg-brand-purpleLight/50 ring-2 ring-brand-purple/20'
+          : 'border-slate-200 bg-white hover:border-brand-purple/50 hover:bg-slate-50/80';
+        const badgeClass = isSelected
+          ? 'bg-brand-purple text-white'
+          : 'bg-slate-100 text-slate-700 group-hover:bg-brand-purpleLight group-hover:text-brand-purple';
+
+        return `
+          <button type="button" onclick="selectOption(${optIdx})"
+            class="option-card group w-full text-left p-4 rounded-xl border-2 flex items-center gap-4 ${cardClass}">
+            <span class="w-9 h-9 rounded-xl font-extrabold text-sm flex items-center justify-center shrink-0 transition ${badgeClass}">
+              ${escapeHtml(opt.label)}
+            </span>
+            <span class="text-sm sm:text-base font-medium text-slate-800 flex-1 leading-snug">
+              ${escapeHtml(opt.teks)}
+            </span>
+            ${isSelected ? '<i data-lucide="check-circle-2" class="w-5 h-5 text-brand-purple shrink-0"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Navigation button states
+      const prevBtn = document.getElementById('quiz-prev-btn');
+      const nextBtn = document.getElementById('quiz-next-btn');
+      const submitBtn = document.getElementById('quiz-submit-btn');
+
+      prevBtn.disabled = idx === 0;
+
+      if (idx === total - 1) {
+        nextBtn.classList.add('hidden');
+        submitBtn.classList.remove('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+        submitBtn.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    function selectOption(optIdx) {
+      state.userAnswers[state.currentQuestionIndex] = optIdx;
+      renderCurrentQuestion();
+    }
+
+    function jumpToQuestion(index) {
+      state.currentQuestionIndex = index;
+      renderCurrentQuestion();
+    }
+
+    function prevQuestion() {
+      if (state.currentQuestionIndex > 0) {
+        state.currentQuestionIndex--;
+        renderCurrentQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (state.userAnswers[state.currentQuestionIndex] === undefined) {
+        showToast('Silakan pilih salah satu jawaban terlebih dahulu.', 'info');
+        return;
+      }
+      if (state.currentQuestionIndex < state.soal.length - 1) {
+        state.currentQuestionIndex++;
+        renderCurrentQuestion();
+      }
+    }
+
+    async function finishQuiz() {
+      // Pastikan semua soal terjawab
+      const unansweredIdx = state.soal.findIndex((_, i) => state.userAnswers[i] === undefined);
+      if (unansweredIdx !== -1) {
+        showToast(`Soal nomor ${unansweredIdx + 1} belum dijawab. Silakan lengkapi dulu.`, 'error');
+        state.currentQuestionIndex = unansweredIdx;
+        renderCurrentQuestion();
+        return;
+      }
+
+      // Hitung skor per jurusan
+      const scoreMap = {};
+      state.jurusan.forEach(j => {
+        scoreMap[j.kode] = 0;
+      });
+
+      let totalPointsEarned = 0;
+      state.soal.forEach((q, qIdx) => {
+        const chosenIdx = state.userAnswers[qIdx];
+        const chosenOpt = q.opsi[chosenIdx];
+        if (chosenOpt) {
+          const pts = Number(chosenOpt.poin) || 10;
+          if (scoreMap[chosenOpt.jurusanKode] === undefined) {
+            scoreMap[chosenOpt.jurusanKode] = 0;
+          }
+          scoreMap[chosenOpt.jurusanKode] += pts;
+          totalPointsEarned += pts;
+        }
+      });
+
+      // Urutkan jurusan berdasarkan skor tertinggi
+      const rankedMajors = state.jurusan.map(j => {
+        const score = scoreMap[j.kode] || 0;
+        const percentage = totalPointsEarned > 0 ? Math.round((score / totalPointsEarned) * 100) : 0;
+        return {
+          ...j,
+          score,
+          percentage
+        };
+      }).sort((a, b) => b.score - a.score);
+
+      const topMajor = rankedMajors[0];
+
+      // Tampilkan ke UI Hasil
+      document.getElementById('user-step-quiz').classList.add('hidden');
+      document.getElementById('user-step-result').classList.remove('hidden');
+
+      document.getElementById('result-participant-greeting').textContent =
+        `Hasil Analisis untuk ${state.currentParticipant.nama} (${state.currentParticipant.sekolah})`;
+      document.getElementById('result-top-major-name').textContent = `${topMajor.nama} (${topMajor.kode})`;
+      document.getElementById('result-top-major-match').textContent = `Kecocokan: ${topMajor.percentage}% (${topMajor.score} Poin)`;
+      document.getElementById('result-top-major-desc').textContent = topMajor.deskripsi;
+      document.getElementById('result-top-major-career').textContent = topMajor.prospek;
+
+      // Render Bar Chart
+      const chartContainer = document.getElementById('result-chart-container');
+      chartContainer.innerHTML = rankedMajors.map((m, idx) => {
+        const isFirst = idx === 0;
+        const barColor = isFirst ? 'bg-gradient-to-r from-brand-purple to-brand-gold' : 'bg-brand-purple/75';
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-xs font-bold text-slate-700">${escapeHtml(m.kode)}</span>
+                <span class="font-bold ${isFirst ? 'text-brand-purple' : 'text-slate-700'}">${escapeHtml(m.nama)}</span>
+                ${isFirst ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Terbaik</span>' : ''}
+              </div>
+              <span class="font-extrabold text-slate-800">${m.percentage}% <span class="text-xs font-normal text-slate-400">(${m.score} poin)</span></span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-700" style="width: ${Math.max(m.percentage, 3)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Format waktu & rincian skor
+      const now = new Date();
+      const waktuStr = now.toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+
+      const rincianSkorStr = rankedMajors.map(m => `${m.kode}: ${m.percentage}% (${m.score})`).join(' | ');
+
+      const newParticipantRecord = {
+        id: 'pes-' + Date.now(),
+        waktu: waktuStr,
+        nama: state.currentParticipant.nama,
+        sekolah: state.currentParticipant.sekolah,
+        kontak: state.currentParticipant.kontak,
+        jurusanCocok: `${topMajor.nama} (${topMajor.kode})`,
+        rincianSkor: rincianSkorStr
+      };
+
+      state.peserta.unshift(newParticipantRecord);
+      saveLocalState();
+      renderAdminPesertaTable();
+
+      // Sinkronkan ke Google Sheets jika terhubung
+      if (state.sheetsUrl) {
+        document.getElementById('result-sync-note').innerHTML =
+          `<i data-lucide="loader-2" class="w-4 h-4 text-brand-purple animate-spin"></i><span>Menyimpan hasil ke Google Sheets...</span>`;
+        lucide.createIcons();
+
+        const ok = await postToGoogleSheets({
+          action: 'addPeserta',
+          data: newParticipantRecord
+        });
+
+        if (ok) {
+          document.getElementById('result-sync-note').innerHTML =
+            `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i><span>Hasil tes berhasil tersimpan ke Google Sheets.</span>`;
+        } else {
+          document.getElementById('result-sync-note').innerHTML =
+            `<i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i><span>Gagal menyimpan ke Google Sheets. Hasil hanya tersedia sementara di browser ini.</span>`;
+        }
+      } else {
+        document.getElementById('result-sync-note').innerHTML =
+          `<i data-lucide="database" class="w-4 h-4 text-emerald-600"></i><span>Hasil tes otomatis tersimpan di penyimpanan lokal (Demo).</span>`;
+      }
+
+      lucide.createIcons();
+    }
+
+    function resetQuizToStart() {
+      document.getElementById('participant-form').reset();
+      state.currentParticipant = null;
+      state.currentQuestionIndex = 0;
+      state.userAnswers = {};
+
+      document.getElementById('user-step-result').classList.add('hidden');
+      document.getElementById('user-step-quiz').classList.add('hidden');
+      document.getElementById('user-step-intro').classList.remove('hidden');
+      renderIntroStats();
+    }
+
+    // =========================================================
+    // 7. PANEL ADMIN: AUTH & TABS
+    // =========================================================
+    async function handleAdminLogin(event) {
+      event.preventDefault();
+      const pinInput = document.getElementById('admin-pin-input').value.trim();
+      if (!state.sheetsUrl) {
+        showToast('Hubungkan Google Sheets terlebih dahulu untuk masuk sebagai admin.', 'error');
+        return;
+      }
+
+      try {
+        const login = await requestGoogleSheets({ action: 'adminLogin', password: pinInput });
+        if (typeof login.token !== 'string' || !login.token) {
+          throw new Error('Apps Script masih memakai versi lama. Perbarui deployment ke versi terbaru, lalu coba lagi.');
+        }
+        state.adminToken = login.token;
+        const adminData = await requestGoogleSheets({ action: 'adminData' });
+        if (!Array.isArray(adminData.peserta)) {
+          throw new Error('Data peserta dari server tidak valid.');
+        }
+        if (adminData.peserta.length > 0) {
+          state.peserta = adminData.peserta.slice().reverse();
+        }
+        saveLocalState();
+        renderAdminPesertaTable();
+        state.isAdminAuthenticated = true;
+        document.getElementById('admin-pin-input').value = '';
+        document.getElementById('admin-login-box').classList.add('hidden');
+        document.getElementById('admin-dashboard').classList.remove('hidden');
+        showToast('Berhasil masuk ke Panel Admin.', 'success');
+        lucide.createIcons();
+      } catch (err) {
+        if (state.adminToken) {
+          requestGoogleSheets({ action: 'adminLogout' }).catch(logoutError => {
+            console.error('Gagal membersihkan sesi admin:', logoutError);
+          });
+        }
+        state.adminToken = '';
+        console.error('Login admin gagal:', err);
+        showToast(err.message || 'Login admin gagal. Periksa password dan koneksi.', 'error');
+      }
+    }
+
+    function logoutAdmin() {
+      if (state.adminToken && state.sheetsUrl) {
+        requestGoogleSheets({ action: 'adminLogout' }).catch(err => {
+          console.error('Gagal mengakhiri sesi admin di server:', err);
+        });
+      }
+      state.adminToken = '';
+      state.isAdminAuthenticated = false;
+      state.peserta = [];
+      saveLocalState();
+      renderAdminPesertaTable();
+      document.getElementById('admin-dashboard').classList.add('hidden');
+      document.getElementById('admin-login-box').classList.remove('hidden');
+      showToast('Anda telah keluar dari Panel Admin.', 'info');
+    }
+
+    function switchAdminTab(tabName) {
+      const tabs = ['jurusan', 'soal', 'peserta', 'sheets'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`admin-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition bg-brand-purple text-white';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'admin-tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+
+      if (tabName === 'soal') renderSoalOptionInputs();
+      if (tabName === 'peserta') {
+        populateJurusanFilterDropdown();
+        renderAdminPesertaTable();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================
+    // 8. ADMIN TAB 1: KELOLA JURUSAN
+    // =========================================================
+    function renderAdminJurusanList() {
+      const container = document.getElementById('admin-jurusan-list');
+      document.getElementById('admin-jurusan-count').textContent = state.jurusan.length;
+
+      if (state.jurusan.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Belum ada jurusan. Silakan tambahkan jurusan baru di formulir samping.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.jurusan.map(j => `
+        <div class="p-4 rounded-xl border border-slate-200 hover:border-brand-purple/40 transition bg-slate-50/50">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-brand-purple text-white font-mono text-xs font-extrabold">${escapeHtml(j.kode)}</span>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(j.nama)}</h4>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(j.deskripsi)}</p>
+              <p class="text-xs text-amber-800 font-medium mt-2">
+                <strong>Prospek:</strong> ${escapeHtml(j.prospek)}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="editJurusan('${j.id}')" title="Edit Jurusan" class="p-2 rounded-lg text-slate-600 hover:bg-purple-100 hover:text-brand-purple transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="deleteJurusan('${j.id}')" title="Hapus Jurusan" class="p-2 rounded-lg text-slate-600 hover:bg-red-100 hover:text-red-600 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    async function saveJurusan(event) {
+      event.preventDefault();
+      const editId = document.getElementById('jurusan-edit-id').value;
+      const kode = document.getElementById('jurusan-kode').value.trim().toUpperCase();
+      const nama = document.getElementById('jurusan-nama').value.trim();
+      const deskripsi = document.getElementById('jurusan-deskripsi').value.trim();
+      const prospek = document.getElementById('jurusan-prospek').value.trim();
+
+      if (!kode || !nama) return;
+
+      // Cek duplikasi kode
+      const duplicate = state.jurusan.find(j => j.kode === kode && j.id !== editId);
+      if (duplicate) {
+        showToast(`Kode jurusan "${kode}" sudah digunakan oleh ${duplicate.nama}.`, 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = state.jurusan.findIndex(j => j.id === editId);
+        if (idx !== -1) {
+          state.jurusan[idx] = { id: editId, kode, nama, deskripsi, prospek };
+        }
+        showToast(`Jurusan ${nama} (${kode}) berhasil diperbarui.`, 'success');
+      } else {
+        state.jurusan.push({
+          id: 'jur-' + Date.now(),
+          kode,
+          nama,
+          deskripsi,
+          prospek
+        });
+        showToast(`Jurusan baru ${nama} (${kode}) berhasil ditambahkan.`, 'success');
+      }
+
+      resetJurusanForm();
+      saveLocalState();
+      renderAdminJurusanList();
+      renderSoalOptionInputs();
+      populateJurusanFilterDropdown();
+      renderIntroStats();
+
+      if (state.sheetsUrl) {
+        await postToGoogleSheets({ action: 'saveJurusan', data: state.jurusan });
+      }
+    }
+
+    function editJurusan(id) {
+      const jur = state.jurusan.find(j => j.id === id);
+      if (!jur) return;
+
+      document.getElementById('jurusan-edit-id').value = jur.id;
+      document.getElementById('jurusan-kode').value = jur.kode;
+      document.getElementById('jurusan-nama').value = jur.nama;
+      document.getElementById('jurusan-deskripsi').value = jur.deskripsi;
+      document.getElementById('jurusan-prospek').value = jur.prospek;
+
+      document.getElementById('jurusan-form-title').textContent = `Edit Jurusan (${jur.kode})`;
+      document.getElementById('jurusan-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('jurusan-submit-btn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Perubahan</span>`;
+      lucide.createIcons();
+    }
+
+    function resetJurusanForm() {
+      document.getElementById('jurusan-edit-id').value = '';
+      document.getElementById('jurusan-kode').value = '';
+      document.getElementById('jurusan-nama').value = '';
+      document.getElementById('jurusan-deskripsi').value = '';
+      document.getElementById('jurusan-prospek').value = '';
+
+      document.getElementById('jurusan-form-title').textContent = 'Tambah Jurusan Baru';
+      document.getElementById('jurusan-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('jurusan-submit-btn').innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Simpan Jurusan</span>`;
+      lucide.createIcons();
+    }
+
+    function deleteJurusan(id) {
+      const jur = state.jurusan.find(j => j.id === id);
+      if (!jur) return;
+
+      customConfirm(
+        'Hapus Jurusan',
+        `Yakin ingin menghapus jurusan "${jur.nama} (${jur.kode})"?`,
+        async () => {
+          state.jurusan = state.jurusan.filter(j => j.id !== id);
+          saveLocalState();
+          renderAdminJurusanList();
+          renderSoalOptionInputs();
+          populateJurusanFilterDropdown();
+          renderIntroStats();
+          showToast(`Jurusan ${jur.nama} berhasil dihapus.`, 'info');
+
+          if (state.sheetsUrl) {
+            await postToGoogleSheets({ action: 'saveJurusan', data: state.jurusan });
+          }
+        }
+      );
+    }
+
+    // =========================================================
+    // 9. ADMIN TAB 2: BANK SOAL & UPLOAD MASSAL CSV
+    // =========================================================
+    function renderSoalOptionInputs() {
+      const container = document.getElementById('soal-options-inputs');
+      if (!container) return;
+
+      const labels = ['A', 'B', 'C', 'D'];
+      const majorOptionsHtml = state.jurusan.map(j =>
+        `<option value="${escapeHtml(j.kode)}">${escapeHtml(j.kode)} - ${escapeHtml(j.nama)}</option>`
+      ).join('');
+
+      container.innerHTML = labels.map((lbl, idx) => {
+        const defaultMajor = state.jurusan[idx % state.jurusan.length]?.kode || '';
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brand-purple text-white text-xs font-extrabold flex items-center justify-center shrink-0">${lbl}</span>
+              <input type="text" id="soal-opsi-teks-${lbl}" required placeholder="Teks pilihan jawaban ${lbl}..."
+                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-purple bg-white" />
+            </div>
+            <div class="grid grid-cols-3 gap-2 pl-8">
+              <div class="col-span-2">
+                <select id="soal-opsi-jurusan-${lbl}" required
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-purple">
+                  ${majorOptionsHtml}
+                </select>
+              </div>
+              <div>
+                <input type="number" id="soal-opsi-poin-${lbl}" value="10" min="1" max="100" required title="Bobot Poin"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-purple" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Set default distinct major per option
+      labels.forEach((lbl, idx) => {
+        const sel = document.getElementById(`soal-opsi-jurusan-${lbl}`);
+        if (sel && state.jurusan[idx % state.jurusan.length]) {
+          sel.value = state.jurusan[idx % state.jurusan.length].kode;
+        }
+      });
+    }
+
+    async function addSingleQuestion(event) {
+      event.preventDefault();
+      if (state.jurusan.length === 0) {
+        showToast('Tambahkan minimal 1 jurusan terlebih dahulu.', 'error');
+        return;
+      }
+
+      const pertanyaan = document.getElementById('soal-pertanyaan').value.trim();
+      const labels = ['A', 'B', 'C', 'D'];
+      const opsi = labels.map(lbl => ({
+        label: lbl,
+        teks: document.getElementById(`soal-opsi-teks-${lbl}`).value.trim(),
+        jurusanKode: document.getElementById(`soal-opsi-jurusan-${lbl}`).value,
+        poin: Number(document.getElementById(`soal-opsi-poin-${lbl}`).value) || 10
+      }));
+
+      state.soal.push({
+        id: 'soal-' + Date.now(),
+        pertanyaan,
+        opsi
+      });
+
+      document.getElementById('soal-pertanyaan').value = '';
+      labels.forEach(lbl => {
+        document.getElementById(`soal-opsi-teks-${lbl}`).value = '';
+      });
+
+      saveLocalState();
+      renderAdminSoalList();
+      renderIntroStats();
+      showToast('Soal pilihan ganda berhasil ditambahkan.', 'success');
+
+      if (state.sheetsUrl) {
+        await postToGoogleSheets({ action: 'saveSoal', data: state.soal });
+      }
+    }
+
+    function renderAdminSoalList() {
+      const container = document.getElementById('admin-soal-list');
+      const keyword = (document.getElementById('search-soal-input')?.value || '').toLowerCase().trim();
+      document.getElementById('admin-soal-count').textContent = state.soal.length;
+
+      const filtered = state.soal.filter(s =>
+        s.pertanyaan.toLowerCase().includes(keyword) ||
+        s.opsi.some(o => o.teks.toLowerCase().includes(keyword) || o.jurusanKode.toLowerCase().includes(keyword))
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Tidak ada soal yang cocok dengan pencarian.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((s, idx) => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/40 hover:border-brand-purple/40 transition">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-brand-purple text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+              <p class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(s.pertanyaan)}</p>
+            </div>
+            <button onclick="deleteSoal('${s.id}')" title="Hapus Soal" class="p-1.5 rounded-lg text-slate-400 hover:bg-red-100 hover:text-red-600 transition shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-8">
+            ${s.opsi.map(o => `
+              <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200/80 text-xs">
+                <span class="truncate text-slate-700"><strong class="text-brand-purple">${escapeHtml(o.label)}.</strong> ${escapeHtml(o.teks)}</span>
+                <span class="shrink-0 px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">
+                  ${escapeHtml(o.jurusanKode)} +${o.poin}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function deleteSoal(id) {
+      customConfirm(
+        'Hapus Pertanyaan',
+        'Apakah Anda yakin ingin menghapus soal ini dari Bank Soal?',
+        async () => {
+          state.soal = state.soal.filter(s => s.id !== id);
+          saveLocalState();
+          renderAdminSoalList();
+          renderIntroStats();
+          showToast('Soal berhasil dihapus.', 'info');
+
+          if (state.sheetsUrl) {
+            await postToGoogleSheets({ action: 'saveSoal', data: state.soal });
+          }
+        }
+      );
+    }
+
+    // Bulk CSV Functions
+    function toggleBulkUploadModal(show) {
+      const panel = document.getElementById('bulk-upload-panel');
+      if (show) {
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function downloadCsvTemplate() {
+      const headers = 'Pertanyaan,OpsiA,JurusanA,PoinA,OpsiB,JurusanB,PoinB,OpsiC,JurusanC,PoinC,OpsiD,JurusanD,PoinD';
+      const sample1 = '"Aktivitas akhir pekan mana yang paling kamu sukai?","Merakit komputer atau memperbaiki gadget","TK",10,"Membuat website atau game sederhana","IF",10,"Menggambar ilustrasi atau edit video","DKV",10,"Menjadi panitia acara dan negosiasi sponsor","IK",10';
+      const sample2 = '"Aplikasi apa yang paling sering kamu eksplorasi fiturnya?","Sistem manajemen database dan spreadsheet","SI",10,"Terminal coding dan GitHub","IF",10,"Figma, Photoshop, atau Illustrator","DKV",10,"Platform podcast dan media sosial","IK",10';
+      const csvContent = '\uFEFF' + [headers, sample1, sample2].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Template_Bank_Soal_Jurusan.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Template CSV berhasil diunduh.', 'success');
+    }
+
+    function fillSampleBulkText() {
+      const sample = [
+        'Pertanyaan,OpsiA,JurusanA,PoinA,OpsiB,JurusanB,PoinB,OpsiC,JurusanC,PoinC,OpsiD,JurusanD,PoinD',
+        '"Saat melihat sebuah aplikasi mobile, hal pertama yang kamu perhatikan adalah...","Kecepatan performa dan logika fiturnya","IF",10,"Keindahan tata letak warna dan ikonnya","DKV",10,"Kemudahan alur bisnis dan transaksinya","SI",10,"Cara aplikasi tersebut mempromosikan diri","IK",10',
+        '"Jika mengikuti lomba tingkat nasional, bidang mana yang akan kamu pilih?","Jaringan Komputer dan Keamanan Perangkat","TK",10,"Pemrograman Kompetitif (Competitive Programming)","IF",10,"Desain Poster dan Kampanye Visual","DKV",10,"Debat Publik dan Jurnalistik Digital","IK",10'
+      ].join('\n');
+      document.getElementById('bulk-csv-textarea').value = sample;
+    }
+
+    function handleCsvFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('bulk-csv-textarea').value = e.target.result;
+        showToast(`File "${file.name}" berhasil dibaca. Klik Proses & Simpan.`, 'info');
+      };
+      reader.readAsText(file);
+    }
+
+    function parseCsvLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    async function processBulkCsvImport() {
+      const rawText = document.getElementById('bulk-csv-textarea').value.trim();
+      if (!rawText) {
+        showToast('Kotak teks CSV masih kosong.', 'error');
+        return;
+      }
+
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== '');
+      let addedCount = 0;
+      const fallbackMajor = state.jurusan[0]?.kode || 'IF';
+
+      lines.forEach((line, index) => {
+        const delimiter = line.includes(';') && !line.includes(',') ? ';' : ',';
+        const cols = parseCsvLine(line, delimiter);
+
+        // Skip header row
+        if (index === 0 && cols[0].toLowerCase().includes('pertanyaan')) return;
+        if (cols.length < 9) return;
+
+        const pertanyaan = cols[0];
+        if (!pertanyaan) return;
+
+        const newSoal = {
+          id: 'soal-' + Date.now() + '-' + index,
+          pertanyaan,
+          opsi: [
+            { label: 'A', teks: cols[1] || 'Pilihan A', jurusanKode: (cols[2] || fallbackMajor).toUpperCase(), poin: Number(cols[3]) || 10 },
+            { label: 'B', teks: cols[4] || 'Pilihan B', jurusanKode: (cols[5] || fallbackMajor).toUpperCase(), poin: Number(cols[6]) || 10 },
+            { label: 'C', teks: cols[7] || 'Pilihan C', jurusanKode: (cols[8] || fallbackMajor).toUpperCase(), poin: Number(cols[9]) || 10 },
+            { label: 'D', teks: cols[10] || 'Pilihan D', jurusanKode: (cols[11] || fallbackMajor).toUpperCase(), poin: Number(cols[12]) || 10 }
+          ]
+        };
+
+        state.soal.push(newSoal);
+        addedCount++;
+      });
+
+      if (addedCount === 0) {
+        showToast('Tidak ada baris soal valid yang ditemukan. Periksa format CSV.', 'error');
+        return;
+      }
+
+      document.getElementById('bulk-csv-textarea').value = '';
+      document.getElementById('csv-file-input').value = '';
+      toggleBulkUploadModal(false);
+
+      saveLocalState();
+      renderAdminSoalList();
+      renderIntroStats();
+      showToast(`Berhasil mengimpor ${addedCount} soal baru!`, 'success');
+
+      if (state.sheetsUrl) {
+        await postToGoogleSheets({ action: 'saveSoal', data: state.soal });
+      }
+    }
+
+    // =========================================================
+    // 10. ADMIN TAB 3: DATABASE PESERTA
+    // =========================================================
+    function populateJurusanFilterDropdown() {
+      const select = document.getElementById('filter-peserta-jurusan');
+      if (!select) return;
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">Semua Jurusan Hasil</option>` +
+        state.jurusan.map(j => `<option value="(${escapeHtml(j.kode)})">${escapeHtml(j.nama)} (${escapeHtml(j.kode)})</option>`).join('');
+      select.value = currentVal;
+    }
+
+    function renderAdminPesertaTable() {
+      const tbody = document.getElementById('admin-peserta-tbody');
+      if (!tbody) return;
+
+      const keyword = (document.getElementById('search-peserta-input')?.value || '').toLowerCase().trim();
+      const majorFilter = document.getElementById('filter-peserta-jurusan')?.value || '';
+
+      const filtered = state.peserta.filter(p => {
+        const matchKeyword =
+          (p.nama || '').toLowerCase().includes(keyword) ||
+          (p.sekolah || '').toLowerCase().includes(keyword);
+        const matchMajor = !majorFilter || (p.jurusanCocok || '').includes(majorFilter);
+        return matchKeyword && matchMajor;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 text-center text-slate-400 text-xs sm:text-sm">
+              Belum ada data peserta yang tercatat atau tidak sesuai filter.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p, idx) => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4 font-semibold text-slate-500">${idx + 1}</td>
+          <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(p.waktu)}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(p.nama)}</td>
+          <td class="py-3 px-4 text-slate-700">${escapeHtml(p.sekolah)}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.kontak)}</td>
+          <td class="py-3 px-4">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-brand-purpleLight text-brand-purple font-bold text-xs">
+              ${escapeHtml(p.jurusanCocok)}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-500 max-w-xs">${escapeHtml(p.rincianSkor)}</td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="deletePeserta('${p.id}')" title="Hapus Data Peserta" class="p-1.5 rounded-lg text-slate-400 hover:bg-red-100 hover:text-red-600 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function deletePeserta(id) {
+      customConfirm(
+        'Hapus Data Peserta',
+        'Yakin ingin menghapus riwayat hasil tes peserta ini?',
+        async () => {
+          state.peserta = state.peserta.filter(p => p.id !== id);
+          saveLocalState();
+          renderAdminPesertaTable();
+          showToast('Data peserta berhasil dihapus.', 'info');
+
+          if (state.sheetsUrl) {
+            await postToGoogleSheets({ action: 'savePesertaAll', data: state.peserta });
+          }
+        }
+      );
+    }
+
+    function exportParticipantsCsv() {
+      if (state.peserta.length === 0) {
+        showToast('Belum ada data peserta untuk diekspor.', 'info');
+        return;
+      }
+
+      const headers = ['No', 'Waktu Pengerjaan', 'Nama Peserta', 'Asal Sekolah', 'Kontak', 'Hasil Jurusan Cocok', 'Rincian Skor'];
+      const rows = state.peserta.map((p, idx) => [
+        idx + 1,
+        `"${(p.waktu || '').replace(/"/g, '""')}"`,
+        `"${(p.nama || '').replace(/"/g, '""')}"`,
+        `"${(p.sekolah || '').replace(/"/g, '""')}"`,
+        `"${(p.kontak || '').replace(/"/g, '""')}"`,
+        `"${(p.jurusanCocok || '').replace(/"/g, '""')}"`,
+        `"${(p.rincianSkor || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Database_Peserta_Tes_Jurusan_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Database peserta berhasil diekspor ke CSV.', 'success');
+    }
+
+    // =========================================================
+    // 11. ADMIN TAB 4: GOOGLE SHEETS API INTEGRATION
+    // =========================================================
+    function copyAppsScriptCode() {
+      const codeEl = document.getElementById('apps-script-code');
+      const textArea = document.createElement('textarea');
+      textArea.value = codeEl.textContent;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Kode Google Apps Script berhasil disalin ke clipboard!', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual dari kotak kode.', 'error');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function isAppsScriptUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' &&
+          url.hostname === 'script.google.com' &&
+          /^\/macros\/s\/[^/]+\/(exec|dev)\/?$/.test(url.pathname);
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function saveSheetsUrl(event) {
+      event.preventDefault();
+      const url = document.getElementById('sheets-url-input').value.trim();
+      if (url && !isAppsScriptUrl(url)) {
+        showToast('Masukkan URL HTTPS Web App Google Apps Script yang valid.', 'error');
+        return;
+      }
+      if (state.adminToken && url !== state.sheetsUrl) {
+        try {
+          await requestGoogleSheets({ action: 'adminLogout' });
+        } catch (err) {
+          console.error('Gagal mengakhiri sesi sebelum mengganti URL:', err);
+        }
+        state.adminToken = '';
+        state.isAdminAuthenticated = false;
+        state.peserta = [];
+        document.getElementById('admin-dashboard').classList.add('hidden');
+        document.getElementById('admin-login-box').classList.remove('hidden');
+      }
+      state.sheetsUrl = url;
+      saveLocalState();
+      updateDbStatusBadge();
+
+      if (!url) {
+        showToast('URL dikosongkan. Aplikasi beralih ke Mode Lokal (Demo).', 'info');
+        return;
+      }
+
+      await syncFromGoogleSheets(true);
+    }
+
+    async function requestGoogleSheets(payload) {
+      if (!state.sheetsUrl) {
+        throw new Error('URL Google Sheets belum diatur.');
+      }
+      if (!isAppsScriptUrl(state.sheetsUrl)) {
+        throw new Error('URL Google Apps Script tidak valid.');
+      }
+      const requestPayload = { ...payload };
+      if (payload.action !== 'adminLogin' && payload.action !== 'addPeserta') {
+        if (!state.adminToken) {
+          throw new Error('Silakan masuk sebagai admin terlebih dahulu.');
+        }
+        requestPayload.adminToken = state.adminToken;
+      }
+
+      const response = await fetch(state.sheetsUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(requestPayload)
+      });
+      const result = await response.json();
+      if (!response.ok || result.status !== 'success') {
+        throw new Error(result.message || 'Permintaan ke Google Sheets gagal.');
+      }
+      return result;
+    }
+
+    async function postToGoogleSheets(payload) {
+      try {
+        await requestGoogleSheets(payload);
+        return true;
+      } catch (err) {
+        console.error('Google Sheets POST Error:', err);
+        if (err.message && err.message.indexOf('Sesi admin tidak valid') === 0) {
+          state.adminToken = '';
+          state.isAdminAuthenticated = false;
+          state.peserta = [];
+          saveLocalState();
+          renderAdminPesertaTable();
+          document.getElementById('admin-dashboard').classList.add('hidden');
+          document.getElementById('admin-login-box').classList.remove('hidden');
+          showToast('Sesi admin berakhir. Silakan masuk kembali.', 'error');
+        }
+        return false;
+      }
+    }
+
+    async function syncFromGoogleSheets(showFeedback = true) {
+      if (!state.sheetsUrl) {
+        if (showFeedback) {
+          showToast('URL Google Sheets belum diisi. Saat ini menggunakan Mode Lokal.', 'info');
+        }
+        return;
+      }
+      if (!isAppsScriptUrl(state.sheetsUrl)) {
+        if (showFeedback) showToast('URL Google Apps Script tidak valid.', 'error');
+        return;
+      }
+
+      if (showFeedback) setLoading(true, 'Menyinkronkan dengan Google Sheets...');
+
+      try {
+        const response = await fetch(state.sheetsUrl);
+        const data = await response.json();
+
+        if (data.status === 'success') {
+          if (data.jurusan && data.jurusan.length > 0) state.jurusan = data.jurusan;
+          if (data.soal && data.soal.length > 0) state.soal = data.soal;
+
+          saveLocalState();
+          renderIntroStats();
+          renderAdminJurusanList();
+          renderSoalOptionInputs();
+          renderAdminSoalList();
+          populateJurusanFilterDropdown();
+
+          if (showFeedback) {
+            const isEmpty = (!data.jurusan || data.jurusan.length === 0) && (!data.soal || data.soal.length === 0);
+            showToast(
+              isEmpty
+                ? 'Sheets masih kosong. Masuk sebagai admin untuk mengirim data awal.'
+                : 'Data Jurusan dan Soal berhasil disinkronkan.',
+              isEmpty ? 'info' : 'success'
+            );
+          }
+        } else {
+          throw new Error(data.message || 'Respon tidak valid dari Apps Script');
+        }
+      } catch (err) {
+        console.error('Sync Error:', err);
+        if (showFeedback) {
+          showToast('Gagal terhubung ke URL Google Sheets. Pastikan izin akses Web App disetel ke "Anyone".', 'error');
+        }
+      } finally {
+        if (showFeedback) setLoading(false);
+      }
+    }
+
+    async function pushLocalToSheets() {
+      if (!state.sheetsUrl) {
+        showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu.', 'error');
+        return;
+      }
+      if (!state.adminToken) {
+        showToast('Masuk sebagai admin sebelum mengirim data ke Sheets.', 'error');
+        return;
+      }
+
+      setLoading(true, 'Mengunggah seluruh data lokal ke Google Sheets...');
+      const ok = await postToGoogleSheets({
+        action: 'syncAll',
+        jurusan: state.jurusan,
+        soal: state.soal,
+        peserta: state.peserta
+      });
+      setLoading(false);
+
+      if (ok) {
+        showToast('Seluruh data Jurusan, Soal, dan Peserta berhasil dikirim ke Google Sheets!', 'success');
+      } else {
+        showToast('Gagal mengirim data ke Google Sheets. Periksa kembali URL Web App Anda.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
