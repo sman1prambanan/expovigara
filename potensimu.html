@@ -35,6 +35,14 @@
     };
   </script>
   <link rel="stylesheet" href="potensimu.css" />
+  <style>
+    body.admin-standalone header nav { display: none !important; }
+    body.admin-standalone header { position: relative; }
+    body.admin-standalone header > div { max-width: none; }
+    body.admin-standalone main { max-width: none !important; width: 100%; }
+    body.admin-standalone #admin-login-box { display: none !important; }
+    body.admin-standalone #return-admin-website { display: inline-flex !important; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -101,10 +109,6 @@
             <i data-lucide="clipboard-check" class="w-4 h-4"></i>
             <span>Dashboard</span>
           </button>
-          <button id="nav-admin-btn" onclick="switchMainView('admin')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
-            <i data-lucide="shield-check" class="w-4 h-4"></i>
-            <span>Kelola Data</span>
-          </button>
         </nav>
       </div>
     </div>
@@ -163,7 +167,7 @@
             </label>
             <div class="relative">
               <i data-lucide="school" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="peserta-sekolah" required placeholder="Contoh: SMA Negeri 1 Yogyakarta"
+              <input type="text" id="peserta-sekolah" required placeholder="Jurusan Impianmu"
                 class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple transition" />
             </div>
           </div>
@@ -341,6 +345,10 @@
               <i data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>Sinkronisasi</span>
             </button>
+            <a id="return-admin-website" href="admin.html" class="hidden px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Admin Website</span>
+            </a>
             <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
               <i data-lucide="log-out" class="w-4 h-4"></i>
               <span>Keluar</span>
@@ -646,7 +654,7 @@
                 <li>Klik ikon <strong>Simpan (Save)</strong>, lalu klik tombol <strong>Terapkan (Deploy) &rarr; Deployment baru (New deployment)</strong>.</li>
                 <li>Pilih jenis <strong>Aplikasi web (Web app)</strong>. Pada bagian <em>Yang memiliki akses (Who has access)</em>, pilih <strong>Siapa saja (Anyone)</strong>.</li>
                 <li>Klik <strong>Terapkan (Deploy)</strong>, berikan izin akses (Authorize), lalu salin <strong>URL Aplikasi Web</strong> yang muncul.</li>
-                <li>Tempel URL tersebut ke kolom di atas dan klik <strong>Simpan URL Google Sheets</strong>. Setelah masuk admin, gunakan <strong>Kirim Data Lokal ke Sheets</strong> untuk mengisi database awal. Script membuat tab <code>Jurusan</code>, <code>Soal</code>, dan <code>Peserta</code>.</li>
+                <li>Tempel URL tersebut ke kolom di atas dan klik <strong>Simpan URL Google Sheets</strong>. Setelah masuk admin, gunakan <strong>Kirim Data Lokal ke Sheets</strong> untuk mengisi database awal. Script membuat tab <code>Jurusan</code>, <code>Soal</code>, <code>Peserta</code>, dan <code>KontenWebsite</code> untuk halaman utama.</li>
                 <li>Jika memperbarui Apps Script yang sudah terpasang, buat versi deployment baru. Batasi akses editor Google Sheet hanya untuk akun tepercaya.</li>
               </ol>
             </div>
@@ -700,6 +708,12 @@ function setupSheets() {
     sheetPeserta = ss.insertSheet('Peserta');
     sheetPeserta.appendRow(['id', 'waktu', 'nama', 'sekolah', 'kontak', 'jurusanCocok', 'rincianSkor']);
   }
+
+  let sheetWebsite = ss.getSheetByName('KontenWebsite');
+  if (!sheetWebsite) {
+    sheetWebsite = ss.insertSheet('KontenWebsite');
+    sheetWebsite.appendRow(['key', 'value', 'updatedAt']);
+  }
   
   return ss;
 }
@@ -722,7 +736,7 @@ function doGet(e) {
     }));
     
     return ContentService
-      .createTextOutput(JSON.stringify({ status: 'success', jurusan, soal }))
+      .createTextOutput(JSON.stringify({ status: 'success', jurusan, soal, siteContent: readWebsiteContent_(ss) }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     console.error(err);
@@ -774,6 +788,10 @@ function doPost(e) {
     }
 
     const ss = setupSheets();
+    if (action === 'saveWebsiteContent') {
+      saveWebsiteContent_(ss, payload.data);
+      return jsonResponse_({ status: 'success' });
+    }
     if (action === 'adminData') {
       return jsonResponse_({
         status: 'success',
@@ -844,6 +862,29 @@ function doPost(e) {
 function isAdminSessionValid_(token) {
   return typeof token === 'string' &&
     CacheService.getScriptCache().get('admin_session_' + token) === '1';
+}
+
+function readWebsiteContent_(ss) {
+  const sheet = ss.getSheetByName('KontenWebsite');
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  const values = sheet.getDataRange().getValues();
+  const row = values.slice(1).reverse().find(item => String(item[0]) === 'siteContent');
+  if (!row || !row[1]) return null;
+  return JSON.parse(String(row[1]));
+}
+
+function saveWebsiteContent_(ss, content) {
+  if (!content || typeof content !== 'object' || Array.isArray(content)) {
+    throw new Error('Data konten website tidak valid.');
+  }
+  const serialized = JSON.stringify(content);
+  if (!serialized || serialized.length > 45000) {
+    throw new Error('Data konten website terlalu besar (maksimal 45.000 karakter).');
+  }
+  const sheet = ss.getSheetByName('KontenWebsite');
+  sheet.clearContents();
+  sheet.appendRow(['key', 'value', 'updatedAt']);
+  sheet.appendRow(['siteContent', serialized, new Date()]);
 }
 
 function participantText_(value, maxLength) {
@@ -1016,6 +1057,8 @@ function replaceSheetData(sheet, headers, rows) {
       SHEETS_URL: 'tpj_sheets_url_v1'
     };
     const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbynhCadG5R8ukf8phqjpn29UIm7rTokmqFmYn0kMNr2kNsu3geq46sya-5xjorvt06BeA/exec';
+    const isAdminStandalone = new URLSearchParams(window.location.search).get('admin') === '1';
+    const ADMIN_SESSION_KEY = 'campusexpo_admin_session';
 
     let state = {
       jurusan: [],
@@ -1049,6 +1092,12 @@ function replaceSheetData(sheet, headers, rows) {
       // Jika URL Sheets tersedia, tarik data terbaru secara diam-diam saat awal buka
       if (state.sheetsUrl) {
         syncFromGoogleSheets(false);
+      }
+
+      if (isAdminStandalone) {
+        document.body.classList.add('admin-standalone');
+        switchMainView('admin');
+        bootstrapStandaloneAdmin();
       }
 
       lucide.createIcons();
@@ -1194,14 +1243,14 @@ function replaceSheetData(sheet, headers, rows) {
       if (viewName === 'user') {
         userView.classList.remove('hidden');
         adminView.classList.add('hidden');
-        navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
-        navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        if (navUserBtn) navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
+        if (navAdminBtn) navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
         renderIntroStats();
       } else {
         userView.classList.add('hidden');
         adminView.classList.remove('hidden');
-        navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
-        navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        if (navAdminBtn) navAdminBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition bg-brand-purple text-white shadow-xs';
+        if (navUserBtn) navUserBtn.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
 
         if (state.isAdminAuthenticated) {
           document.getElementById('admin-login-box').classList.add('hidden');
@@ -1494,6 +1543,44 @@ function replaceSheetData(sheet, headers, rows) {
     // =========================================================
     // 7. PANEL ADMIN: AUTH & TABS
     // =========================================================
+    async function bootstrapStandaloneAdmin() {
+      try {
+        state.adminToken = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+      } catch (error) {
+        console.error('Sesi admin tidak dapat dibaca:', error);
+      }
+
+      if (!state.adminToken) {
+        sessionStorage.setItem('campusexpo_admin_error', 'Silakan masuk ke Admin Website terlebih dahulu.');
+        window.location.replace('admin.html');
+        return;
+      }
+
+      setLoading(true, 'Memverifikasi sesi admin...');
+      try {
+        const adminData = await requestGoogleSheets({ action: 'adminData' });
+        if (!Array.isArray(adminData.peserta)) {
+          throw new Error('Data peserta dari server tidak valid.');
+        }
+        state.peserta = adminData.peserta.slice().reverse();
+        state.isAdminAuthenticated = true;
+        saveLocalState();
+        renderAdminPesertaTable();
+        document.getElementById('admin-login-box').classList.add('hidden');
+        document.getElementById('admin-dashboard').classList.remove('hidden');
+        switchAdminTab('jurusan');
+      } catch (error) {
+        console.error('Sesi admin website tidak valid:', error);
+        state.adminToken = '';
+        state.isAdminAuthenticated = false;
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        sessionStorage.setItem('campusexpo_admin_error', 'Sesi admin sudah berakhir. Silakan masuk kembali.');
+        window.location.replace('admin.html');
+      } finally {
+        setLoading(false);
+      }
+    }
+
     async function handleAdminLogin(event) {
       event.preventDefault();
       const pinInput = document.getElementById('admin-pin-input').value.trim();
@@ -1535,17 +1622,24 @@ function replaceSheetData(sheet, headers, rows) {
       }
     }
 
-    function logoutAdmin() {
+    async function logoutAdmin() {
       if (state.adminToken && state.sheetsUrl) {
-        requestGoogleSheets({ action: 'adminLogout' }).catch(err => {
+        try {
+          await requestGoogleSheets({ action: 'adminLogout' });
+        } catch (err) {
           console.error('Gagal mengakhiri sesi admin di server:', err);
-        });
+        }
       }
       state.adminToken = '';
       state.isAdminAuthenticated = false;
       state.peserta = [];
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
       saveLocalState();
       renderAdminPesertaTable();
+      if (isAdminStandalone) {
+        window.location.replace('admin.html');
+        return;
+      }
       document.getElementById('admin-dashboard').classList.add('hidden');
       document.getElementById('admin-login-box').classList.remove('hidden');
       showToast('Anda telah keluar dari Panel Admin.', 'info');
@@ -2186,8 +2280,14 @@ function replaceSheetData(sheet, headers, rows) {
           state.adminToken = '';
           state.isAdminAuthenticated = false;
           state.peserta = [];
+          sessionStorage.removeItem(ADMIN_SESSION_KEY);
           saveLocalState();
           renderAdminPesertaTable();
+          if (isAdminStandalone) {
+            sessionStorage.setItem('campusexpo_admin_error', 'Sesi admin sudah berakhir. Silakan masuk kembali.');
+            window.location.replace('admin.html');
+            return false;
+          }
           document.getElementById('admin-dashboard').classList.add('hidden');
           document.getElementById('admin-login-box').classList.remove('hidden');
           showToast('Sesi admin berakhir. Silakan masuk kembali.', 'error');

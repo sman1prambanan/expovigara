@@ -20,8 +20,8 @@
       <button class="brand" onclick="playClick(); showView('home')">
         <div class="brand-emblem">A</div>
         <div class="brand-text">
-          <strong>ExpoCampus Universitas Amikom Yogyakarta</strong>
-          <span>SMAN 1 Prambanan Sleman</span>
+          <strong id="brand-title">ExpoCampus Universitas Amikom Yogyakarta</strong>
+          <span id="brand-subtitle">SMAN 1 Prambanan Sleman</span>
         </div>
       </button>
 
@@ -46,9 +46,9 @@
     ========================================== -->
     <section id="view-home" class="view active">
       <div class="home-wrapper">
-        <div class="location-pill">Creative Economy Park</div>
-        <h1 class="home-title">Selamat Datang di <span>CampusExpo 2027</span></h1>
-        <p class="home-subtitle">
+        <div class="location-pill" id="home-location">Creative Economy Park</div>
+        <h1 class="home-title"><span id="hero-title-prefix">Selamat Datang di</span> <span id="hero-title-highlight">CampusExpo 2027</span></h1>
+        <p class="home-subtitle" id="hero-description">
           Campus Expo Vigara 2027 Mengusung Tema <strong>Find Your Way to Shape Your Future
 </strong> yang dimaknai sebagai masa transisi menuju proses pencarian arah yang personal.
         </p>
@@ -70,11 +70,11 @@
                 </div>
                 <span class="menu-badge">Portofolio Kampus</span>
               </div>
-              <h2>Universitas Amikom Yogyakarta</h2>
-              <p>Kampus IT & Creative Economy Terakreditasi Unggul.</p>
+              <h2 id="campus-card-title">Universitas Amikom Yogyakarta</h2>
+              <p id="campus-card-description">Kampus IT & Creative Economy Terakreditasi Unggul.</p>
             </div>
             <div>
-              <a class="btn btn-primary" href="https://amikom.ac.id/">Mulai</a>
+              <a class="btn btn-primary" id="campus-card-link" href="https://amikom.ac.id/">Mulai</a>
             </div>
           </div>
 
@@ -90,11 +90,11 @@
                 </div>
                 <span class="menu-badge">Peminatan</span>
               </div>
-              <h2>PotensiMu</h2>
-              <p>Kenali Potensimu, Tentukan Arahmu.</p>
+              <h2 id="potensimu-card-title">PotensiMu</h2>
+              <p id="potensimu-card-description">Kenali Potensimu, Tentukan Arahmu.</p>
             </div>
             <div>
-              <a class="btn btn-primary" href="potensimu.html">Mulai</a>
+              <a class="btn btn-primary" id="potensimu-card-link" href="potensimu.html">Mulai</a>
             </div>
           </div>
 
@@ -113,8 +113,8 @@
                 </div>
                 <span class="menu-badge">Mini Games</span>
               </div>
-              <h2>Games Berhadiah</h2>
-              <p>Dapatkan hadiah menarik dengan bermain game interaktif kami!</p>
+              <h2 id="games-card-title">Games Berhadiah</h2>
+              <p id="games-card-description">Dapatkan hadiah menarik dengan bermain game interaktif kami!</p>
             </div>
             <div>
               <button class="btn btn-primary" type="button" onclick="showComingSoon()">Main Sekarang</button>
@@ -125,7 +125,7 @@
         <!-- Kotak Fun Fact Interaktif -->
         <div class="funfact-box">
           <div class="funfact-content">
-            <span class="funfact-label">Tahukah Kamu? Fun Fact Amikom</span>
+            <span class="funfact-label" id="funfact-label">Tahukah Kamu? Fun Fact Amikom</span>
             <p class="funfact-text" id="funfact-text">
               Film animasi layar lebar "Battle of Surabaya" diproduksi oleh MSV Pictures yang lahir dari ekosistem kreatif AMIKOM Yogyakarta dan meraih puluhan penghargaan internasional!
             </p>
@@ -154,15 +154,15 @@
         </div>
 
         <div class="page-header">
-          <h1>Amikom Tour</h1>
-          <p>Klik titik pada denah atau pilih kartu lokasi di bawah untuk melihat fasilitas, jam buka, dan tips dari anak AMIKOM.</p>
+          <h1 id="tour-heading">Amikom Tour</h1>
+          <p id="tour-description">Klik titik pada denah atau pilih kartu lokasi di bawah untuk melihat fasilitas, jam buka, dan tips dari anak AMIKOM.</p>
         </div>
 
         <!-- Mini Denah Kampus SVG Interaktif -->
         <div class="campus-map-box">
           <div class="map-header">
-            <h3>🗺️ Mini Denah Kampus Terpadu Condongcatur</h3>
-            <span>Klik salah satu pin bernomor untuk langsung membuka info lokasi</span>
+            <h3 id="map-heading">🗺️ Mini Denah Kampus Terpadu Condongcatur</h3>
+            <span id="map-description">Klik salah satu pin bernomor untuk langsung membuka info lokasi</span>
           </div>
           <svg class="campus-svg" viewBox="0 0 800 220" role="img" aria-label="Denah Kampus AMIKOM Yogyakarta">
             <!-- Jalan Ring Road Utara -->
@@ -245,8 +245,8 @@
         <button class="btn btn-back" onclick="playClick(); showView('home')">&larr; Kembali ke Beranda</button>
 
         <div class="page-header">
-          <h1>Peminatan &amp; Program Studi</h1>
-          <p>Eksplorasi 6 bidang studi &amp; konsentrasi favorit di AMIKOM Yogyakarta, lalu coba tes minat singkat di bawah!</p>
+          <h1 id="major-heading">Peminatan &amp; Program Studi</h1>
+          <p id="major-description">Eksplorasi 6 bidang studi &amp; konsentrasi favorit di AMIKOM Yogyakarta, lalu coba tes minat singkat di bawah!</p>
         </div>
 
         <div class="cards-grid" id="peminatan-list"></div>
@@ -279,13 +279,13 @@
         <button class="btn btn-back" onclick="playClick(); showView('home')">&larr; Kembali ke Beranda</button>
 
         <div class="page-header">
-          <h1>Games Kampus Ungu</h1>
-          <p>Istirahat sejenak sambil uji pengetahuanmu soal AMIKOM atau adu cepat ingatan di permainan kartu 3D.</p>
+          <h1 id="games-heading">Games Kampus Ungu</h1>
+          <p id="games-description">Istirahat sejenak sambil uji pengetahuanmu soal AMIKOM atau adu cepat ingatan di permainan kartu 3D.</p>
         </div>
 
         <div class="tabs">
-          <button class="tab-btn active" id="tab-trivia" onclick="playClick(); switchGameTab('trivia')">🎓 Kuis Anak AMIKOM</button>
-          <button class="tab-btn" id="tab-memory" onclick="playClick(); switchGameTab('memory')">🃏 Memory Card Kampus &amp; IT</button>
+          <button class="tab-btn active" id="tab-trivia" onclick="playClick(); switchGameTab('trivia')"><span id="trivia-tab-label">🎓 Kuis Anak AMIKOM</span></button>
+          <button class="tab-btn" id="tab-memory" onclick="playClick(); switchGameTab('memory')"><span id="memory-tab-label">🃏 Memory Card Kampus &amp; IT</span></button>
         </div>
 
         <!-- Game 1: Kuis Anak AMIKOM -->
@@ -316,7 +316,7 @@
     </section>
   </main>
 
-  <footer>© 2027 ExpoCampus Vigara. All rights reserved.</footer>
+  <footer id="site-footer">© 2027 ExpoCampus Vigara. All rights reserved.</footer>
 
   <!-- Modal Detail Amikom Tour -->
   <div class="modal-backdrop" id="tour-modal" onclick="closeTourModal()">
@@ -364,6 +364,7 @@
     </div>
   </div>
 
+    <script src="site-config.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

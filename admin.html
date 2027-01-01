@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4c1d95">
+  <title>Admin Website — CampusExpo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:Inter,Arial,sans-serif;color:#211a31;background:#f7f5fc;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background-image:radial-gradient(#e4def7 1.2px,transparent 1.2px);background-size:22px 22px}
+    button,input,textarea{font:inherit}
+    a{color:#5b21b6}
+    .topbar{background:#fff;border-bottom:1px solid #e8e1f3;padding:16px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand strong{display:block;color:#4c1d95;font:800 18px "Plus Jakarta Sans",sans-serif}.brand span{font-size:12px;color:#716b7c}
+    .topbar a{font-size:13px;font-weight:700;text-decoration:none}
+    main{max-width:1120px;padding:32px 18px 60px;margin:auto}
+    h1,h2,h3{font-family:"Plus Jakarta Sans",sans-serif;color:#24163f}
+    h1{font-size:clamp(25px,4vw,34px);margin:4px 0 8px}h2{font-size:19px;margin:0 0 8px}h3{font-size:15px;margin:0}
+    p{line-height:1.55}.muted{color:#706a7b;font-size:13px}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:800;color:#6d28d9}
+    .panel{background:#fff;border:1px solid #e8e1f3;border-radius:18px;padding:clamp(18px,3vw,26px);box-shadow:0 8px 26px #4c1d9509;margin:18px 0}
+    .login{max-width:460px;margin:45px auto}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:13px;font-weight:700;color:#443958}.field input,.field textarea{width:100%;border:1px solid #dcd4e8;border-radius:10px;padding:11px 12px;color:#24163f;background:#fff}.field textarea{min-height:88px;resize:vertical;line-height:1.45}.field input:focus,.field textarea:focus{outline:2px solid #a78bfa;border-color:#6d28d9}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+    .primary{background:#6d28d9;color:#fff}.secondary{background:#f0eafd;color:#4c1d95}.quiet{background:transparent;color:#5f566f}.btn:disabled{opacity:.55;cursor:wait}
+    .status{min-height:22px;font-size:13px;font-weight:600}.status.error{color:#b42318}.status.success{color:#18794e}.status.info{color:#59467c}
+    .data-section{border-top:1px solid #eee9f5;padding-top:20px;margin-top:20px}.data-section:first-of-type{border-top:0;padding-top:0;margin-top:12px}
+    .json-help{font-size:12px;color:#706a7b;margin:5px 0 12px}.json-editor{font:12px/1.5 Consolas,monospace;min-height:230px!important;white-space:pre;tab-size:2}
+    .warning{background:#fff8e6;border:1px solid #f3d996;color:#755014;border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.55}
+    .hidden{display:none!important}.frame{position:absolute;width:0;height:0;border:0;overflow:hidden}
+    .admin-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+    .sidebar{position:sticky;top:18px;background:#fff;border:1px solid #e8e1f3;border-radius:18px;padding:18px 12px;box-shadow:0 8px 26px #4c1d9509}
+    .sidebar-label{padding:0 10px 12px;color:#8a8198;font-size:10px;font-weight:800;letter-spacing:.13em}
+    .slide-nav{display:grid;gap:5px}
+    .slide-nav button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#655b73;text-align:left;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;transition:background .18s,color .18s,transform .18s}
+    .slide-nav button:hover{background:#f5f0ff;color:#4c1d95;transform:translateX(2px)}
+    .slide-nav button.active{background:#f0eafd;color:#4c1d95;box-shadow:inset 3px 0 #6d28d9}
+    .slide-nav a{width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#655b73;text-align:left;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:700;text-decoration:none;transition:background .18s,color .18s,transform .18s}
+    .slide-nav a:hover{background:#f5f0ff;color:#4c1d95;transform:translateX(2px)}
+    .nav-index{width:23px;height:23px;display:grid;place-items:center;flex:none;border-radius:8px;background:#f4f1f8;color:#786d8b;font-size:11px}
+    .slide-nav button.active .nav-index{background:#6d28d9;color:#fff}
+    .sidebar-note{border-top:1px solid #eee9f5;margin:15px 8px 0;padding-top:13px;color:#81798d;font-size:11px;line-height:1.55}
+    .admin-main{min-width:0}
+    .admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:2px 0 16px}
+    .admin-head h2{font-size:23px;margin:0 0 5px}
+    .admin-head p{margin:0}
+    .head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .slide-panel{display:none}
+    .slide-panel.active{display:block;animation:slide-in .26s ease both}
+    @keyframes slide-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+    .slide-panel .panel{margin:0 0 16px}
+    .slide-intro{display:flex;align-items:flex-start;gap:14px}
+    .slide-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:13px;background:#f0eafd;color:#5b21b6;font-size:20px}
+    .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .overview-card{background:#fff;border:1px solid #e8e1f3;border-radius:15px;padding:18px}
+    .overview-card span{display:block;color:#81798d;font-size:11px;font-weight:800;letter-spacing:.07em}
+    .overview-card strong{display:block;color:#4c1d95;font:800 21px "Plus Jakarta Sans",sans-serif;margin-top:7px}
+    .slide-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 32px}
+    .slide-progress{font-size:12px;font-weight:700;color:#706a7b;text-align:center;min-width:110px}
+    .slide-control-actions{display:flex;gap:8px}
+    @media(max-width:800px){.admin-layout{grid-template-columns:1fr;gap:14px}.sidebar{position:static;padding:11px}.sidebar-label,.sidebar-note{display:none}.slide-nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:2px}.slide-nav button,.slide-nav a{width:auto;white-space:nowrap;padding:9px 10px;flex:none}.slide-nav button:hover,.slide-nav a:hover{transform:none}.slide-nav button.active{box-shadow:inset 0 -3px #6d28d9}.admin-head{align-items:flex-start;flex-direction:column}.head-actions{width:100%}.head-actions .btn{flex:1}}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.topbar{align-items:flex-start}.topbar a{white-space:nowrap}.actions .btn{flex:1}.overview-grid{grid-template-columns:1fr}.slide-controls{flex-wrap:wrap}.slide-progress{order:-1;width:100%}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><strong>CAMPUS EXPO</strong><span>Admin Control Center</span></div>
+    <a href="index.html">← Kembali ke website</a>
+  </header>
+  <main>
+    <div>
+      <p class="eyebrow">PENGELOLAAN KONTEN</p>
+      <h1>Admin Website</h1>
+      <p class="muted">Ubah konten website utama. Perubahan disimpan ke Google Sheets dan akan tampil pada website setelah dimuat ulang.</p>
+    </div>
+
+    <section class="panel login" id="login-panel">
+      <h2>Masuk sebagai admin</h2>
+      <p class="muted">Password ini membuka Admin Website dan Admin PotensiMu. Sesi yang sama dipakai saat berpindah halaman.</p>
+      <form id="login-form">
+        <div class="field"><label for="admin-password">Password admin</label><input id="admin-password" type="password" autocomplete="current-password" required minlength="8"></div>
+        <button class="btn primary" id="login-button" type="submit">Masuk</button>
+      </form>
+      <p class="status" id="login-status" role="status"></p>
+      <p class="muted">Untuk mengaktifkan penyimpanan konten, perbarui kode Code.gs dari panel PotensiMu (tab Koneksi Google Sheets), deploy versi baru, lalu pastikan URL di <code>site-config.js</code> sama dengan URL Web App.</p>
+    </section>
+
+    <section class="hidden" id="editor-panel">
+      <div class="admin-layout">
+        <aside class="sidebar">
+          <div class="sidebar-label">MENU PENGELOLAAN</div>
+          <nav class="slide-nav" aria-label="Navigasi slide admin">
+            <button type="button" class="active" data-slide-target="overview"><span class="nav-index">01</span> Ringkasan</button>
+            <button type="button" data-slide-target="texts"><span class="nav-index">02</span> Teks halaman</button>
+            <button type="button" data-slide-target="tour"><span class="nav-index">03</span> Amikom Tour</button>
+            <button type="button" data-slide-target="majors"><span class="nav-index">04</span> Peminatan</button>
+            <button type="button" data-slide-target="interest"><span class="nav-index">05</span> Tes minat</button>
+            <button type="button" data-slide-target="trivia"><span class="nav-index">06</span> Kuis trivia</button>
+            <button type="button" data-slide-target="memory"><span class="nav-index">07</span> Kartu memori</button>
+            <a href="potensimu.html?admin=1" id="potensimu-admin-link"><span class="nav-index">08</span> Admin PotensiMu</a>
+          </nav>
+          <p class="sidebar-note">Setiap menu menampilkan satu halaman pengaturan. Perubahan disimpan bersama melalui tombol Simpan.</p>
+        </aside>
+
+        <div class="admin-main">
+          <div class="admin-head">
+            <div>
+              <p class="eyebrow">CAMPUS EXPO · ADMIN</p>
+              <h2 id="slide-title">Ringkasan</h2>
+              <p class="muted" id="slide-description">Kelola isi website melalui halaman pengaturan yang terpisah.</p>
+            </div>
+            <div class="head-actions">
+              <button type="submit" form="content-form" class="btn primary" id="save-button">Simpan perubahan</button>
+              <button type="button" class="btn quiet" id="logout-button">Keluar</button>
+            </div>
+          </div>
+          <p class="status" id="editor-status" role="status"></p>
+
+          <form id="content-form">
+            <section class="slide-panel active" data-slide="overview">
+              <div class="panel">
+                <div class="slide-intro">
+                  <div class="slide-icon">✦</div>
+                  <div><h2>Selamat datang di pusat pengelolaan</h2><p class="muted">Pilih menu di samping untuk mengatur bagian tertentu tanpa menampilkan semua formulir sekaligus.</p></div>
+                </div>
+              </div>
+              <div class="overview-grid">
+                <div class="overview-card"><span>TEKS WEBSITE</span><strong>26 field</strong></div>
+                <div class="overview-card"><span>AMIKOM TOUR</span><strong>6 lokasi</strong></div>
+                <div class="overview-card"><span>AKTIVITAS &amp; KUIS</span><strong>4 menu</strong></div>
+              </div>
+              <div class="panel" style="margin-top:16px">
+                <h2>Catatan pengelolaan</h2>
+                <p class="warning">Jangan mengubah ID jurusan, jumlah pilihan jawaban, atau urutan 6 lokasi Tour. Data PotensiMu dan peserta dikelola terpisah dari panel ini.</p>
+                <p class="muted" style="margin:14px 0 0">Status: <span id="overview-sync-status">Memuat konten…</span></p>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="texts">
+              <div class="panel">
+                <h2>Teks halaman</h2>
+                <p class="muted">Atur identitas, judul, deskripsi, tautan, dan footer website.</p>
+                <div class="grid" id="text-fields"></div>
+                <div class="field"><label for="facts-editor">Fun facts (satu fakta per baris, maksimal 30)</label><textarea id="facts-editor" rows="6"></textarea></div>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="tour">
+              <div class="panel">
+                <h2>Konten Amikom Tour</h2>
+                <p class="json-help">Edit teks lokasi saja. Pertahankan enam objek lokasi dan urutannya agar sesuai dengan pin denah.</p>
+                <textarea class="json-editor" data-json-key="tourData" aria-label="Data Amikom Tour"></textarea>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="majors">
+              <div class="panel">
+                <h2>Jurusan &amp; Peminatan</h2>
+                <p class="json-help">Edit nama, deskripsi, ikon, mata kuliah, dan prospek. Pertahankan urutan serta ID jurusan (if, tk, si, ik, dkv, ti).</p>
+                <textarea class="json-editor" data-json-key="peminatanData" aria-label="Data jurusan dan peminatan"></textarea>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="interest">
+              <div class="panel">
+                <h2>Pertanyaan tes minat</h2>
+                <p class="json-help">Tetap 4 pertanyaan, masing-masing 4 opsi. Atur skor pada properti <code>score</code> menggunakan ID jurusan.</p>
+                <textarea class="json-editor" data-json-key="interestQuestions" aria-label="Data tes minat"></textarea>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="trivia">
+              <div class="panel">
+                <h2>Kuis trivia</h2>
+                <p class="json-help">Setiap soal wajib punya 4 opsi. <code>answer</code> adalah nomor indeks jawaban benar: 0 untuk A sampai 3 untuk D.</p>
+                <textarea class="json-editor" data-json-key="triviaQuestions" aria-label="Data kuis trivia"></textarea>
+              </div>
+            </section>
+
+            <section class="slide-panel" data-slide="memory">
+              <div class="panel">
+                <h2>Kartu memori</h2>
+                <p class="json-help">Pertahankan 8 pasangan kartu agar mode 12 dan 16 kartu tetap bekerja.</p>
+                <textarea class="json-editor" data-json-key="allMemoryPairs" aria-label="Data kartu memori"></textarea>
+              </div>
+            </section>
+
+            <div class="slide-controls">
+              <div class="slide-control-actions">
+                <button type="button" class="btn secondary" id="previous-slide">← Sebelumnya</button>
+                <button type="button" class="btn secondary" id="next-slide">Berikutnya →</button>
+              </div>
+              <div class="slide-progress" id="slide-progress">Halaman 1 dari 7</div>
+              <div class="slide-control-actions">
+                <button type="button" class="btn quiet" id="reload-button">Muat ulang</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <iframe class="frame" src="index.html" title="Sumber konten awal" aria-hidden="true" tabindex="-1"></iframe>
+  <script src="site-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
