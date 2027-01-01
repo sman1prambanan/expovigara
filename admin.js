@@ -12,7 +12,7 @@
   const frame = document.querySelector('iframe.frame');
   const adminSessionKey = 'campusexpo_admin_session';
   const adminErrorKey = 'campusexpo_admin_error';
-  const slideOrder = ['overview', 'texts', 'tour', 'majors', 'interest', 'trivia', 'memory'];
+  const slideOrder = ['overview', 'texts'];
   const slideLabels = {
     overview: ['Ringkasan', 'Kelola isi website melalui halaman pengaturan yang terpisah.'],
     texts: ['Teks halaman', 'Atur identitas, judul, deskripsi, tautan, dan fun facts.'],

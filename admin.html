@@ -11,7 +11,7 @@
   <style>
     :root{font-family:Inter,Arial,sans-serif;color:#211a31;background:#f7f5fc;font-synthesis:none}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;background-image:radial-gradient(#e4def7 1.2px,transparent 1.2px);background-size:22px 22px}
+    body{margin:0;min-height:100vh;background-image:none}
     button,input,textarea{font:inherit}
     a{color:#5b21b6}
     .topbar{background:#fff;border-bottom:1px solid #e8e1f3;padding:16px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -85,24 +85,19 @@
         <button class="btn primary" id="login-button" type="submit">Masuk</button>
       </form>
       <p class="status" id="login-status" role="status"></p>
-      <p class="muted">Untuk mengaktifkan penyimpanan konten, perbarui kode Code.gs dari panel PotensiMu (tab Koneksi Google Sheets), deploy versi baru, lalu pastikan URL di <code>site-config.js</code> sama dengan URL Web App.</p>
+      <p class="muted"></p>
     </section>
 
     <section class="hidden" id="editor-panel">
       <div class="admin-layout">
         <aside class="sidebar">
           <div class="sidebar-label">MENU PENGELOLAAN</div>
-          <nav class="slide-nav" aria-label="Navigasi slide admin">
+          <nav class="slide-nav" aria-label="Navigasi admin">
             <button type="button" class="active" data-slide-target="overview"><span class="nav-index">01</span> Ringkasan</button>
-            <button type="button" data-slide-target="texts"><span class="nav-index">02</span> Teks halaman</button>
-            <button type="button" data-slide-target="tour"><span class="nav-index">03</span> Amikom Tour</button>
-            <button type="button" data-slide-target="majors"><span class="nav-index">04</span> Peminatan</button>
-            <button type="button" data-slide-target="interest"><span class="nav-index">05</span> Tes minat</button>
-            <button type="button" data-slide-target="trivia"><span class="nav-index">06</span> Kuis trivia</button>
-            <button type="button" data-slide-target="memory"><span class="nav-index">07</span> Kartu memori</button>
-            <a href="potensimu.html?admin=1" id="potensimu-admin-link"><span class="nav-index">08</span> Admin PotensiMu</a>
+            <button type="button" data-slide-target="texts"><span class="nav-index">02</span> Ubah konten website</button>
+            <a href="potensimu.html?admin=1" id="potensimu-admin-link"><span class="nav-index">03</span> Admin PotensiMu</a>
           </nav>
-          <p class="sidebar-note">Setiap menu menampilkan satu halaman pengaturan. Perubahan disimpan bersama melalui tombol Simpan.</p>
+          <p class="sidebar-note">Ubah teks website, lalu pilih Simpan perubahan.</p>
         </aside>
 
         <div class="admin-main">
@@ -148,7 +143,7 @@
               </div>
             </section>
 
-            <section class="slide-panel" data-slide="tour">
+            <section class="slide-panel hidden" data-slide="tour" aria-hidden="true">
               <div class="panel">
                 <h2>Konten Amikom Tour</h2>
                 <p class="json-help">Edit teks lokasi saja. Pertahankan enam objek lokasi dan urutannya agar sesuai dengan pin denah.</p>
@@ -156,7 +151,7 @@
               </div>
             </section>
 
-            <section class="slide-panel" data-slide="majors">
+            <section class="slide-panel hidden" data-slide="majors" aria-hidden="true">
               <div class="panel">
                 <h2>Jurusan &amp; Peminatan</h2>
                 <p class="json-help">Edit nama, deskripsi, ikon, mata kuliah, dan prospek. Pertahankan urutan serta ID jurusan (if, tk, si, ik, dkv, ti).</p>
@@ -164,7 +159,7 @@
               </div>
             </section>
 
-            <section class="slide-panel" data-slide="interest">
+            <section class="slide-panel hidden" data-slide="interest" aria-hidden="true">
               <div class="panel">
                 <h2>Pertanyaan tes minat</h2>
                 <p class="json-help">Tetap 4 pertanyaan, masing-masing 4 opsi. Atur skor pada properti <code>score</code> menggunakan ID jurusan.</p>
@@ -172,7 +167,7 @@
               </div>
             </section>
 
-            <section class="slide-panel" data-slide="trivia">
+            <section class="slide-panel hidden" data-slide="trivia" aria-hidden="true">
               <div class="panel">
                 <h2>Kuis trivia</h2>
                 <p class="json-help">Setiap soal wajib punya 4 opsi. <code>answer</code> adalah nomor indeks jawaban benar: 0 untuk A sampai 3 untuk D.</p>
@@ -180,7 +175,7 @@
               </div>
             </section>
 
-            <section class="slide-panel" data-slide="memory">
+            <section class="slide-panel hidden" data-slide="memory" aria-hidden="true">
               <div class="panel">
                 <h2>Kartu memori</h2>
                 <p class="json-help">Pertahankan 8 pasangan kartu agar mode 12 dan 16 kartu tetap bekerja.</p>
@@ -193,7 +188,7 @@
                 <button type="button" class="btn secondary" id="previous-slide">← Sebelumnya</button>
                 <button type="button" class="btn secondary" id="next-slide">Berikutnya →</button>
               </div>
-              <div class="slide-progress" id="slide-progress">Halaman 1 dari 7</div>
+              <div class="slide-progress" id="slide-progress">Halaman 1 dari 2</div>
               <div class="slide-control-actions">
                 <button type="button" class="btn quiet" id="reload-button">Muat ulang</button>
               </div>
